@@ -21,7 +21,7 @@ import pandas as pd
 # Import the engine from this checkout, wherever it was cloned.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from phasespace.sim.thermal import (
+from resx.sim.thermal import (
     HAMMERSCHMIDT_MAX_PSIA,
     HAMMERSCHMIDT_MIN_PSIA,
     hydrate_temperature_r,

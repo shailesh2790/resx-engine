@@ -25,19 +25,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.components import LiquidPipe
-from phasespace.sim.fluids import GasProperties, LiquidProperties
-from phasespace.sim.forecast import (
+from resx.sim.components import LiquidPipe
+from resx.sim.fluids import GasProperties, LiquidProperties
+from resx.sim.forecast import (
     DAYS_PER_YEAR,
     Compartment,
     baseline_inflow,
     forecast,
     forecast_single_tank,
 )
-from phasespace.sim.materialbalance import GasTank, OilTank
-from phasespace.sim.pvt_oil import OilPVT
-from phasespace.sim.solver import FLOW, LIQUID, PRESSURE, Network, Node
-from phasespace.sim.wells import CompositeIPR, GasBackpressureIPR, Tubing
+from resx.sim.materialbalance import GasTank, OilTank
+from resx.sim.pvt_oil import OilPVT
+from resx.sim.solver import FLOW, LIQUID, PRESSURE, Network, Node
+from resx.sim.wells import CompositeIPR, GasBackpressureIPR, Tubing
 
 # Loose on purpose. These tests are checking structure, and the step-size
 # study that justifies the default lives in the module rather than here.
@@ -71,7 +71,7 @@ def field(separator_psia=250.0, ooip_stb=40e6, well_count=2):
 
 
 def _well(name, node, productivity_index, pvt, oil, gas):
-    from phasespace.sim.integrated import CoupledWell
+    from resx.sim.integrated import CoupledWell
     return CoupledWell(
         name=name, node=node,
         ipr=CompositeIPR(reservoir_pressure_psia=4000.0,

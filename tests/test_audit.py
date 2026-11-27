@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.audit import (
+from resx.sim.audit import (
     ABOVE_TREND,
     BELOW_TREND,
     NO_HISTORY,
@@ -37,7 +37,7 @@ from phasespace.sim.audit import (
     WellHistory,
     audit_histories,
 )
-from phasespace.sim.decline import DAYS_PER_YEAR, ArpsDecline
+from resx.sim.decline import DAYS_PER_YEAR, ArpsDecline
 
 MONTHS = 30
 

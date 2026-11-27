@@ -19,10 +19,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.mcp.protocol import PROTOCOL_VERSION, Server, serve
-from phasespace.mcp.registry import Refusal, Registry, Tool
-from phasespace.mcp.tools import build_registry
-from phasespace.sim.provenance import engine_fingerprint
+from resx.mcp.protocol import PROTOCOL_VERSION, Server, serve
+from resx.mcp.registry import Refusal, Registry, Tool
+from resx.mcp.tools import build_registry
+from resx.sim.provenance import engine_fingerprint
 
 
 @pytest.fixture(scope="module")
@@ -52,7 +52,7 @@ def test_initialize_negotiates_a_version(registry):
     result = reply["result"]
     assert result["protocolVersion"] == PROTOCOL_VERSION
     assert result["capabilities"]["tools"] == {"listChanged": False}
-    assert result["serverInfo"]["name"] == "phasespace"
+    assert result["serverInfo"]["name"] == "resx"
 
 
 def test_tools_are_refused_before_the_handshake(registry):
@@ -129,7 +129,7 @@ def test_a_malformed_line_does_not_end_the_session(registry):
     serve(registry, stdin=stdin, stdout=stdout)
     lines = [json.loads(l) for l in stdout.getvalue().splitlines() if l.strip()]
     assert lines[0]["error"]["code"] == -32700
-    assert lines[1]["result"]["serverInfo"]["name"] == "phasespace"
+    assert lines[1]["result"]["serverInfo"]["name"] == "resx"
 
 
 def test_what_a_tool_prints_cannot_corrupt_the_stream():

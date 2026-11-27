@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.actions import (
+from resx.sim.actions import (
     APPROVED,
     EXECUTED,
     MEASURED,
@@ -28,7 +28,7 @@ from phasespace.sim.actions import (
     Scorecard,
     Window,
 )
-from phasespace.sim.decline import ArpsDecline
+from resx.sim.decline import ArpsDecline
 
 
 def action(action_id="A-1", well="W-1", gain=10.0):
@@ -313,7 +313,7 @@ def test_an_action_lands_in_the_ledger_beside_its_calculation(tmp_path):
     """The question asked of an audit record afterwards is usually "who
     agreed to this, and on what basis". That is answerable only if the
     approval and the calculation that justified it are in the same file."""
-    from phasespace.sim.ledger import Ledger
+    from resx.sim.ledger import Ledger
 
     led = Ledger(tmp_path / "evidence.jsonl")
     a = measured_action("A-1", 10.0, 3240.0)
@@ -331,7 +331,7 @@ def test_an_action_lands_in_the_ledger_beside_its_calculation(tmp_path):
 def test_a_rejection_is_recorded_too(tmp_path):
     """An optimiser's rejection rate is a measure of the optimiser, and it
     only exists if the rejections were kept."""
-    from phasespace.sim.ledger import Ledger
+    from resx.sim.ledger import Ledger
 
     led = Ledger(tmp_path / "evidence.jsonl")
     led.append(action("A-1").reject(by="S. Tripathi",

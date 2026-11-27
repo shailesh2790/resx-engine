@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.esmda import (
+from resx.sim.esmda import (
     COLLAPSE_FRACTION,
     MIN_ENSEMBLE,
     Parameter,
@@ -267,10 +267,10 @@ def test_different_seeds_disagree_by_less_than_the_posterior_spread():
 def test_it_runs_on_the_real_well_model_and_reports_what_was_learned():
     """Small ensemble, one assimilation: the nodal solve is the cost here,
     so this checks the wiring rather than the statistics."""
-    from phasespace.sim.esmda import calibrate_well_ensemble
-    from phasespace.sim.fluids import GasProperties, LiquidProperties
-    from phasespace.sim.wellcalibration import WellTest
-    from phasespace.sim.wells import CompositeIPR, Tubing
+    from resx.sim.esmda import calibrate_well_ensemble
+    from resx.sim.fluids import GasProperties, LiquidProperties
+    from resx.sim.wellcalibration import WellTest
+    from resx.sim.wells import CompositeIPR, Tubing
 
     tests = [WellTest(rate_stb_d=r, wellhead_psia=p)
              for r, p in [(1970, 120), (810, 480)]]

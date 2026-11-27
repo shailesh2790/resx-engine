@@ -41,7 +41,7 @@ than code.
 
 ## Adding a fixture
 
-Generate it. `phasespace/reservoir/synthetic.py` and
-`phasespace/rodpump/synthetic.py` exist for this and produce data with
+Generate it. `resx/reservoir/synthetic.py` and
+`resx/rodpump/synthetic.py` exist for this and produce data with
 realistic structure. If a generated fixture cannot express what you need
 to test, say so in the issue rather than reaching for a real one.

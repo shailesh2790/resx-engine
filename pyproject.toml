@@ -1,0 +1,81 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# The distribution and the import name are the same word, which is the
+# whole point of owning one: `pip install resx` then `import resx`, with
+# nothing to explain in between.
+name = "resx"
+version = "0.1.0"
+description = "Physics engine for oil and gas production: wells, gathering networks, artificial lift, flow assurance, transients and reservoir, with provenance on every answer"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Shailesh Kumar Tripathi" }]
+keywords = [
+    "petroleum",
+    "production-engineering",
+    "reservoir",
+    "pipeline",
+    "multiphase-flow",
+    "nodal-analysis",
+    "transient",
+    "gas-lift",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Operating System :: OS Independent",
+]
+
+# numpy and the standard library, which is the whole point. The engine is
+# meant to run air-gapped inside an operator's network, and every dependency
+# added here is something somebody's security review has to clear.
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+# Sparse linear algebra. The steady and network-transient solvers pick it up
+# when it is importable and fall back to dense otherwise, so this buys speed
+# on large networks rather than capability.
+fast = ["scipy>=1.10"]
+# The learned layer: surrogates, DeepONet, active learning. Gigabytes, and
+# none of it is needed to get an answer out of the engine.
+ml = ["torch>=2.0", "nvidia-physicsnemo", "torch-geometric"]
+# Reservoir simulation through JutulDarcy, which is Julia under the hood.
+reservoir = ["juliacall>=0.9"]
+dev = ["pytest>=7"]
+
+[project.urls]
+Homepage = "https://resx.in"
+Repository = "https://github.com/shailesh2790/resx-engine"
+
+[tool.setuptools.packages.find]
+# The web app, the tests and the validation scripts are not part of the
+# distribution. `validation/` in particular reads field data that must never
+# be packaged.
+# `resx.app` is the superseded Streamlit prototype. It imports
+# streamlit, which is not a dependency here, so shipping it would put a
+# package in the distribution that cannot be imported.
+include = ["resx*"]
+exclude = [
+    "tests*",
+    "validation*",
+    "web*",
+    "scripts*",
+    "docker*",
+    "models*",
+    "resx.app*",
+]
+
+[tool.setuptools.package-data]
+# The fingerprint stamp travels with the engine: every result claims the hash
+# of the source that produced it, and that claim is unverifiable without it.
+resx = ["sim/_fingerprint.txt"]

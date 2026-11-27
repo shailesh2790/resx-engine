@@ -26,11 +26,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.chokes import bean_64ths
-from phasespace.sim.components import GasPipe
-from phasespace.sim.fluids import GasProperties
-from phasespace.sim.solver import FLOW, GAS, PRESSURE, Network, Node, solve
-from phasespace.sim.units import (
+from resx.sim.chokes import bean_64ths
+from resx.sim.components import GasPipe
+from resx.sim.fluids import GasProperties
+from resx.sim.solver import FLOW, GAS, PRESSURE, Network, Node, solve
+from resx.sim.units import (
     ATM_PSIA,
     ksc_to_psia,
     m3d_to_scfd,

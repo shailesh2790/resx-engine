@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.hydrate_risk import (
+from resx.sim.hydrate_risk import (
     DEFAULT_CAP,
     DEFAULT_HORIZON_S,
     FEATURES,
@@ -29,7 +29,7 @@ from phasespace.sim.hydrate_risk import (
     label_from_trace,
     matrix_from_trace,
 )
-from phasespace.sim.thermal import hydrate_temperature_r
+from resx.sim.thermal import hydrate_temperature_r
 
 
 # ------------------------------------------------------------- the margin --

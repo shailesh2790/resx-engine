@@ -27,7 +27,7 @@ depot -- which is how a unit bug survives.
 
 Run:
 
-    python -m phasespace.reservoir._jutul_worker <deck.DATA> <out.npz> [meta.json]
+    python -m resx.reservoir._jutul_worker <deck.DATA> <out.npz> [meta.json]
 """
 import json
 import os

@@ -1,10 +1,10 @@
 """Steady-state network model and the deterministic Newton-Raphson solver.
 
-This is the audit anchor for everything else in PhaseSpace (PRD Section 6):
+This is the audit anchor for everything else in ResX (PRD Section 6):
 the surrogate is trained against it, and the UI shows its answer alongside
 every prediction. So it is the piece that has to be right.
 
-What changed from `phasespace.physics.network`
+What changed from `resx.physics.network`
 ----------------------------------------------
 That solver had exactly one unknown type (pressure at a demand node) and
 exactly one equation (Weymouth mass balance). It could not express a

@@ -22,8 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.gaslift import GasLiftWell, allocate
-from phasespace.sim.gaslift_valve import (
+from resx.sim.gaslift import GasLiftWell, allocate
+from resx.sim.gaslift_valve import (
     GAS_HEAT_CAPACITY_RATIO,
     SCF_PER_MSCF,
     SM3_PER_MSCF,

@@ -29,8 +29,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.fluids import GasProperties, LiquidProperties
-from phasespace.sim.wellcalibration import (
+from resx.sim.fluids import GasProperties, LiquidProperties
+from resx.sim.wellcalibration import (
     CONFOUNDED_CORRELATION,
     FRICTION,
     GRAVITY,
@@ -41,7 +41,7 @@ from phasespace.sim.wellcalibration import (
     calibrate_well,
     identifiability,
 )
-from phasespace.sim.wells import CompositeIPR, Tubing, nodal_analysis
+from resx.sim.wells import CompositeIPR, Tubing, nodal_analysis
 
 OIL = LiquidProperties(api_gravity=35.0, water_cut=0.25, temperature_r=660.0,
                        gas_gravity=0.7, bubble_point_psia=2700.0)

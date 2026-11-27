@@ -27,8 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.fluids import GasProperties, LiquidProperties
-from phasespace.sim.ude import (
+from resx.sim.fluids import GasProperties, LiquidProperties
+from resx.sim.ude import (
     FEATURES,
     MAX_CORRECTION,
     MIN_WELLS,
@@ -39,7 +39,7 @@ from phasespace.sim.ude import (
     fit_constants,
     traverse,
 )
-from phasespace.sim.wells import (
+from resx.sim.wells import (
     ProductionStream,
     Tubing,
     beggs_brill_gradient,

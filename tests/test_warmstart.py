@@ -13,10 +13,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.components import GasPipe
-from phasespace.sim.fluids import GasProperties
-from phasespace.sim.solver import FLOW, PRESSURE, Network, Node, solve
-from phasespace.sim.warmstart import (
+from resx.sim.components import GasPipe
+from resx.sim.fluids import GasProperties
+from resx.sim.solver import FLOW, PRESSURE, Network, Node, solve
+from resx.sim.warmstart import (
     benchmark,
     linearised_pressures,
     warm_solve,
@@ -190,7 +190,7 @@ def test_warm_solve_matches_a_plain_solve():
 def test_warm_solve_falls_back_when_the_guess_does_not_converge(monkeypatch):
     """A guess that sends Newton somewhere it cannot recover from costs
     the answer, not just time, so that is the case worth guarding."""
-    import phasespace.sim.warmstart as module
+    import resx.sim.warmstart as module
 
     net = star()
     monkeypatch.setattr(module, "linearised_pressures",

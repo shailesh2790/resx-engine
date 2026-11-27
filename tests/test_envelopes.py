@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.envelopes import (
+from resx.sim.envelopes import (
     MARGINAL_FRACTION,
     Envelope,
     beggs_brill_applicability,
@@ -25,8 +25,8 @@ from phasespace.sim.envelopes import (
     worst,
     z_factor_applicability,
 )
-from phasespace.sim.fluids import GasProperties
-from phasespace.sim.units import f_to_r
+from resx.sim.fluids import GasProperties
+from resx.sim.units import f_to_r
 
 
 # ----------------------------------------------------------- the mechanism --

@@ -15,10 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.components import AGA, GasPipe
-from phasespace.sim.fluids import GasProperties, LiquidProperties
-from phasespace.sim.solver import FLOW, GAS, PRESSURE, Network, Node, solve
-from phasespace.sim.transient import (
+from resx.sim.components import AGA, GasPipe
+from resx.sim.fluids import GasProperties, LiquidProperties
+from resx.sim.solver import FLOW, GAS, PRESSURE, Network, Node, solve
+from resx.sim.transient import (
     GasLine,
     SurgeLine,
     pipe_period_s,

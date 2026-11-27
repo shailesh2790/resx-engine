@@ -14,10 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.rodpump.analysis import measure, shape_features
-from phasespace.rodpump.diagnosis import diagnose, feature_vector, FEATURE_NAMES
-from phasespace.rodpump.rodstring import taper_86
-from phasespace.rodpump.synthetic import (
+from resx.rodpump.analysis import measure, shape_features
+from resx.rodpump.diagnosis import diagnose, feature_vector, FEATURE_NAMES
+from resx.rodpump.rodstring import taper_86
+from resx.rodpump.synthetic import (
     FAULTS,
     FLUID_POUND,
     FULL_PUMP,
@@ -32,7 +32,7 @@ from phasespace.rodpump.synthetic import (
     surface_card_for,
     true_fillage,
 )
-from phasespace.rodpump.wave import surface_to_downhole
+from resx.rodpump.wave import surface_to_downhole
 
 SPEC = PumpSpec(plunger_diameter_in=1.5, net_lift_ft=4000.0,
                 fluid_specific_gravity=0.9, stroke_in=100.0, strokes_per_minute=8.0)

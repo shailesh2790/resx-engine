@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.production import (
+from resx.sim.production import (
     STEP_RATIO,
     days_in_period,
     declinable,
@@ -317,7 +317,7 @@ def test_a_flat_history_is_refused_with_a_sentence_not_a_typeerror():
     existed but sat *after* `centre = best[1].b`, so the caller got
     TypeError: 'NoneType' object is not subscriptable instead of the
     sentence saying the well does not decline."""
-    from phasespace.sim.decline import fit_arps
+    from resx.sim.decline import fit_arps
 
     days = [0.0, 30.5, 61.0, 92.0, 121.5, 151.0, 181.5, 212.0]
     flat = [1700.0, 1702.0, 1698.0, 1701.0, 1699.0, 1703.0, 1700.0, 1702.0]
@@ -349,7 +349,7 @@ def test_the_audit_sees_only_the_last_run_of_each_well(tmp_path):
         "A-1,X," + ",".join("%.0f" % r for r in before + after) + ",flowing",
         header=long_header)
 
-    from phasespace.sim.production import audit_sheet
+    from resx.sim.production import audit_sheet
 
     report = audit_sheet(result, holdout=3)
     assert report.wells_audited == 1
@@ -362,7 +362,7 @@ def test_the_audit_sees_only_the_last_run_of_each_well(tmp_path):
 def test_wells_the_sheet_cannot_support_are_named_in_the_audit(tmp_path):
     """A well left out of an audit is a fact the engineer needs, not a
     silent omission that makes the field look cleaner than it is."""
-    from phasespace.sim.production import audit_sheet
+    from resx.sim.production import audit_sheet
 
     rising = [1000.0 * 1.05 ** i for i in range(8)]
     falling = [3100.0 * 0.93 ** i for i in range(8)]

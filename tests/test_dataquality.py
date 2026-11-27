@@ -13,14 +13,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.dataquality import (
+from resx.sim.dataquality import (
     MIN_SAMPLES,
     check,
     check_tests,
     check_tag,
     require_usable,
 )
-from phasespace.sim.units import PSI_PER_BAR, PSI_PER_KPA
+from resx.sim.units import PSI_PER_BAR, PSI_PER_KPA
 
 
 def quantised(values, step):
@@ -273,7 +273,7 @@ def test_checking_is_deterministic():
 
 
 def sheet(pressures, rates=None):
-    from phasespace.sim.wellcalibration import WellTest
+    from resx.sim.wellcalibration import WellTest
     rates = rates or [400.0 + 90.0 * i for i in range(len(pressures))]
     return [WellTest(rate_stb_d=r, wellhead_psia=p, label="T%d" % i)
             for i, (r, p) in enumerate(zip(rates, pressures))]
@@ -292,7 +292,7 @@ def test_a_carried_forward_pressure_column_is_blocked():
 def test_identifiability_passes_the_sheet_that_this_catches():
     """The gap being closed. `identifiability` asks about rate spread, which
     this sheet has; the pressures are the copied column."""
-    from phasespace.sim.wellcalibration import identifiability
+    from resx.sim.wellcalibration import identifiability
     tests = sheet([1200.0, 1200.0, 1050.0, 1050.0, 900.0, 900.0])
     assert identifiability(tests).supported
     assert not check_tests(tests).may_fit

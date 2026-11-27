@@ -20,17 +20,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.components import LiquidPipe
-from phasespace.sim.fluids import GasProperties, LiquidProperties
-from phasespace.sim.integrated import (
+from resx.sim.components import LiquidPipe
+from resx.sim.fluids import GasProperties, LiquidProperties
+from resx.sim.integrated import (
     CoupledWell,
     IntegratedResult,
     attach_wells,
     solve_integrated,
 )
-from phasespace.sim.solver import FLOW, LIQUID, Network, Node, PRESSURE
-from phasespace.sim.units import f_to_r
-from phasespace.sim.wells import ProductivityIndexIPR, Tubing, nodal_analysis
+from resx.sim.solver import FLOW, LIQUID, Network, Node, PRESSURE
+from resx.sim.units import f_to_r
+from resx.sim.wells import ProductivityIndexIPR, Tubing, nodal_analysis
 
 OIL = LiquidProperties(api_gravity=32.0, temperature_r=f_to_r(180.0),
                        bubble_point_psia=2200.0, water_cut=0.2)

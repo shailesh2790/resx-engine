@@ -35,7 +35,7 @@ from __future__ import annotations
 import json
 import traceback
 
-from phasespace.sim.provenance import Provenance, engine_fingerprint
+from resx.sim.provenance import Provenance, engine_fingerprint
 
 
 def text_content(text: str, is_error: bool = False) -> dict:

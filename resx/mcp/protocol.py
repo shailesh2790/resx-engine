@@ -94,7 +94,7 @@ class Server:
     so a session is cheap and a crashed client costs nothing.
     """
 
-    def __init__(self, registry, name: str = "phasespace",
+    def __init__(self, registry, name: str = "resx",
                  version: str = "1.0.0"):
         self.registry = registry
         self.name = name
@@ -121,7 +121,7 @@ class Server:
             # one thing someone needs to know before trusting the output.
             "instructions": (
                 "Every number this server returns was computed by the "
-                "PhaseSpace physics engine, not inferred. Each result "
+                "ResX physics engine, not inferred. Each result "
                 "carries a provenance block with the engine's source "
                 "fingerprint so the figure can be re-derived from the exact "
                 "build that produced it. Where a correlation is being used "
@@ -185,7 +185,7 @@ class Server:
         return error(request_id, METHOD_NOT_FOUND, "no such method: %s" % method)
 
 
-def serve(registry, stdin=None, stdout=None, name: str = "phasespace",
+def serve(registry, stdin=None, stdout=None, name: str = "resx",
           version: str = "1.0.0") -> None:
     """Run a session until stdin closes.
 

@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.provenance import (
+from resx.sim.provenance import (
     Provenance,
     compute_fingerprint,
     engine_fingerprint,
@@ -41,7 +41,7 @@ def test_the_source_stamp_matches_the_source():
     equations ran."""
     agrees, stamped, computed = verify_fingerprint()
     assert agrees, (
-        "phasespace/sim/_fingerprint.txt says %s but the engine hashes to "
+        "resx/sim/_fingerprint.txt says %s but the engine hashes to "
         "%s -- re-run scripts/sync_engine.py" % (stamped, computed))
 
 
@@ -81,10 +81,10 @@ def test_changing_a_correlation_changes_the_fingerprint(tmp_path):
     """The property that makes the stamp worth reading. If a line of physics
     can change without the fingerprint moving, two runs can report the same
     version and different equations."""
-    import phasespace.sim.provenance as prov
+    import resx.sim.provenance as prov
 
     before = compute_fingerprint()
-    target = ROOT / "phasespace" / "sim" / "fluids.py"
+    target = ROOT / "resx" / "sim" / "fluids.py"
     original = target.read_bytes()
     try:
         target.write_bytes(original + b"\n# a correlation changed here\n")

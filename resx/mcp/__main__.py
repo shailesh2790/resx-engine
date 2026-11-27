@@ -1,16 +1,16 @@
-"""Run the PhaseSpace MCP server over stdio.
+"""Run the ResX MCP server over stdio.
 
-    python -m phasespace.mcp
+    python -m resx.mcp
 
 Add it to a client's configuration like any other stdio MCP server, for
 example in Claude Desktop or Claude Code:
 
     {
       "mcpServers": {
-        "phasespace": {
+        "resx": {
           "command": "python",
-          "args": ["-m", "phasespace.mcp"],
-          "cwd": "/path/to/PhaseSpace"
+          "args": ["-m", "resx.mcp"],
+          "cwd": "/path/to/ResX"
         }
       }
     }
@@ -24,8 +24,8 @@ import json
 import os
 import sys
 
-from phasespace.sim.ledger import Ledger
-from phasespace.sim.provenance import engine_fingerprint, verify_fingerprint
+from resx.sim.ledger import Ledger, replay_ledger
+from resx.sim.provenance import engine_fingerprint, verify_fingerprint
 
 from .protocol import serve
 from .tools import build_registry
@@ -35,7 +35,7 @@ from .tools import build_registry
 # will be audited on. An environment variable rather than a flag because
 # the client launches this process and usually will not let you add
 # arguments.
-LEDGER_ENV = "PHASESPACE_LEDGER"
+LEDGER_ENV = "RESX_LEDGER"
 
 
 def main(argv=None) -> int:
@@ -66,9 +66,34 @@ def main(argv=None) -> int:
                   "is what a determined rewrite cannot match.")
         return 0 if verdict.ok else 1
 
+    if "--replay" in argv:
+        # `--verify` proves the file was not edited. This proves the answers
+        # in it were computed: every recorded input is run again and the
+        # output compared byte for byte. The two questions are different and
+        # an auditor asking whether a number was real is asking this one.
+        if not ledger_path:
+            print("set %s to the ledger you want replayed" % LEDGER_ENV)
+            return 2
+        ledger = registry.ledger
+        # Replaying must not append to the ledger it is reading, or the file
+        # grows every time it is checked and the chain being verified is no
+        # longer the chain that was verified.
+        registry.ledger = None
+
+        def rerun(calculation, inputs):
+            outcome = registry.call(calculation, inputs)
+            meta = outcome.get("_meta") or {}
+            return (meta.get("provenance") or {}).get("outputs") or {}
+
+        report = replay_ledger(ledger, rerun, engine_fingerprint())
+        print("ledger: %s" % ledger_path)
+        print("engine: %s" % engine_fingerprint())
+        print(report.describe())
+        return 0 if report.ok else 1
+
     if "--list" in argv:
         agrees, stamped, computed = verify_fingerprint()
-        print("PhaseSpace MCP server")
+        print("ResX MCP server")
         print("engine fingerprint: %s" % engine_fingerprint())
         if not agrees:
             print("WARNING: stamp %s but source hashes to %s -- this build's "
@@ -90,7 +115,7 @@ def main(argv=None) -> int:
     # it is recording and is not would otherwise look identical to one
     # that is, until someone asks for the evidence.
     sys.stderr.write(
-        "phasespace mcp: engine %s, %d tools, ledger %s, ready\n"
+        "resx mcp: engine %s, %d tools, ledger %s, ready\n"
         % (engine_fingerprint(), len(registry.names()),
            ledger_path or ("off -- set %s to record calls" % LEDGER_ENV)))
     sys.stderr.flush()

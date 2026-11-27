@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.fluids import GasProperties, LiquidProperties
-from phasespace.sim.intermittent import (
+from resx.sim.fluids import GasProperties, LiquidProperties
+from resx.sim.intermittent import (
     FALLBACK_AT_OPTIMUM,
     MIN_COMPETENT_SLUG_FT,
     OPTIMUM_SLUG_VELOCITY_FT_MIN,
@@ -30,7 +30,7 @@ from phasespace.sim.intermittent import (
     screen,
     tubing_capacity_bbl_ft,
 )
-from phasespace.sim.wells import ProductivityIndexIPR, Tubing
+from resx.sim.wells import ProductivityIndexIPR, Tubing
 
 OIL = LiquidProperties(api_gravity=32.0, water_cut=0.3)
 GAS = GasProperties(gravity=0.7)
@@ -272,7 +272,7 @@ def heading_inputs():
     """A low-productivity well on a generous orifice: the configuration
     that heads, which is the one continuous lift is wrongly recommended
     for."""
-    from phasespace.sim.stability import StabilityInputs
+    from resx.sim.stability import StabilityInputs
 
     return StabilityInputs(
         lift_gas_scf_d=300_000.0, liquid_stb_d=186.0,
@@ -287,7 +287,7 @@ def test_a_heading_well_is_sent_to_intermittent_despite_more_oil_on_paper():
     """The whole point of implementing Asheim here. The continuous model
     computes a higher rate, and the well cannot hold it -- so a comparison
     that only reads the rates recommends the method that does not work."""
-    from phasespace.sim.stability import asheim_stability
+    from resx.sim.stability import asheim_stability
 
     tubing = Tubing(depth_ft=5000.0, inner_diameter_in=2.441)
     verdict = asheim_stability(heading_inputs())

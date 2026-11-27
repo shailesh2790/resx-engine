@@ -18,14 +18,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.rodpump.rodstring import (
+from resx.rodpump.rodstring import (
     API_ROD_DIAMETER_IN,
     RodSection,
     RodString,
     taper_86,
     uniform_string,
 )
-from phasespace.rodpump.wave import Card, downhole_to_surface, surface_to_downhole
+from resx.rodpump.wave import Card, downhole_to_surface, surface_to_downhole
 
 
 def make_card(spm=8.0, stroke_in=100.0, samples=256, mean_lb=12000.0, amplitude_lb=3000.0):

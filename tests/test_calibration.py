@@ -19,15 +19,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.calibration import (
+from resx.sim.calibration import (
     calibrate_efficiency,
     identifiability_report,
     localise_leak,
     metered_mass_balance,
 )
-from phasespace.sim.components import GasPipe
-from phasespace.sim.fluids import GasProperties
-from phasespace.sim.scada import (
+from resx.sim.components import GasPipe
+from resx.sim.fluids import GasProperties
+from resx.sim.scada import (
     FLOW_TAG,
     PRESSURE_TAG,
     EfficiencyDefect,
@@ -36,7 +36,7 @@ from phasespace.sim.scada import (
     daily_demand_profile,
     generate_history,
 )
-from phasespace.sim.solver import FLOW, GAS, PRESSURE, Network, Node
+from resx.sim.solver import FLOW, GAS, PRESSURE, Network, Node
 
 GAS_PROPS = GasProperties(gravity=0.65, temperature_r=520.0)
 BASE_DEMAND = {2: 9.0e6, 3: 6.0e6}

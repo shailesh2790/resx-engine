@@ -485,3 +485,162 @@ def show_the_maths(wells: list, allocation: Allocation) -> list:
             "  Note: with minimum stable injection the greedy step is a heuristic,"
             " not a proof of optimality.")
     return lines
+
+
+# --------------------------------------------------- what compression buys --
+
+
+@dataclass
+class StudyPoint:
+    """One scenario: this much gas, and what it was worth."""
+
+    gas_available: float
+    gas_used: float
+    total_oil: float
+    oil_gain: float
+    shadow_price: float
+    exactly_optimal: bool
+
+    @property
+    def unused(self) -> float:
+        return self.gas_available - self.gas_used
+
+
+@dataclass
+class LiftStudy:
+    """A sweep over how much lift gas there is, and the answer it gives.
+
+    The allocation at one gas rate tells an engineer where to put today's
+    gas. The sweep answers the question above it, which is the one with
+    money attached: **what is the next unit of compression worth, and
+    where does buying more stop paying?**
+
+    That answer is the shadow price curve. It falls as gas is added --
+    every well's response flattens -- and the point where it crosses the
+    price of gas is the economic limit. Past there, compression costs
+    more than the oil it lifts.
+    """
+
+    points: list = field(default_factory=list)
+    gas_price: float = 0.0
+    notes: list = field(default_factory=list)
+
+    @property
+    def usable(self) -> bool:
+        return len(self.points) >= 2
+
+    @property
+    def saturation_gas(self) -> float:
+        """Where more gas stops being taken at all.
+
+        Beyond this every well is at its own maximum or its curve has
+        gone flat, so the field cannot absorb more however cheap it is.
+        """
+        for point in self.points:
+            if point.unused > 1e-9:
+                return point.gas_available
+        return self.points[-1].gas_available if self.points else 0.0
+
+    @property
+    def economic_gas(self) -> float:
+        """Where the next unit of gas stops paying for itself.
+
+        Only meaningful with a gas price: at zero the objective is volume
+        and more gas is always worth having, which is a different
+        question from whether it is worth buying.
+        """
+        if self.gas_price <= 0.0:
+            return 0.0
+        for point in self.points:
+            if point.shadow_price < self.gas_price:
+                return point.gas_available
+        # No crossing inside the range swept. Returning the last point
+        # would read as "stop buying here", which is the opposite of
+        # what the data says -- the next unit was still paying when the
+        # sweep ran out.
+        return 0.0
+
+    def describe(self) -> str:
+        if not self.usable:
+            return "; ".join(self.notes) or "not enough scenarios to study"
+        first, last = self.points[0], self.points[-1]
+        lines = [
+            "%d scenarios from %.0f to %.0f gas: oil %.1f to %.1f, shadow "
+            "price %.5f down to %.5f"
+            % (len(self.points), first.gas_available, last.gas_available,
+               first.total_oil, last.total_oil,
+               first.shadow_price, last.shadow_price),
+        ]
+        saturation = self.saturation_gas
+        if saturation and saturation < last.gas_available:
+            lines.append(
+                "the field stops absorbing gas at about %.0f -- past there "
+                "every well is at its own limit or its curve has gone flat"
+                % saturation)
+        if self.gas_price > 0.0:
+            economic = self.economic_gas
+            if economic:
+                lines.append(
+                    "at a gas price of %.5f the next unit stops paying at "
+                    "about %.0f" % (self.gas_price, economic))
+            else:
+                lines.append(
+                    "at a gas price of %.5f the next unit still paid across "
+                    "the whole range swept -- the economic limit is beyond "
+                    "%.0f, so sweep further before deciding against more "
+                    "compression"
+                    % (self.gas_price, last.gas_available))
+        lines.extend(self.notes)
+        return ". ".join(lines)
+
+
+def study(wells: list, gas_from: float, gas_to: float, scenarios: int = 25,
+          step: float = 250.0, oil_price: float = 1.0,
+          gas_price: float = 0.0) -> LiftStudy:
+    """Allocate at a range of gas rates and report what each one bought.
+
+    Every scenario is a full allocation by the engine. Nothing is
+    interpolated between them and no surrogate stands in, because the
+    allocation is milliseconds and a study of a thousand scenarios is
+    seconds -- there is no budget here worth approximating away, and an
+    approximated shadow price is a price nobody should act on.
+
+    The wells are fitted once. Refitting the same response curves in
+    every scenario would make the study look expensive and would change
+    nothing: the curves do not depend on how much gas there is.
+    """
+    if scenarios < 2:
+        raise ValueError("a study needs at least 2 scenarios, got %d"
+                         % scenarios)
+    if gas_to < gas_from:
+        raise ValueError("the range runs backwards: %g to %g"
+                         % (gas_from, gas_to))
+    if not wells:
+        raise ValueError("no wells supplied")
+
+    for well in wells:
+        if not well.ready:
+            well.fit()
+
+    result = LiftStudy(gas_price=gas_price)
+    span = gas_to - gas_from
+    for index in range(scenarios):
+        fraction = index / (scenarios - 1)
+        available = gas_from + span * fraction
+        allocation = allocate(wells, available, step=step,
+                              oil_price=oil_price, gas_price=gas_price)
+        result.points.append(StudyPoint(
+            gas_available=available,
+            gas_used=allocation.gas_used,
+            total_oil=allocation.total_oil,
+            oil_gain=allocation.oil_gain,
+            shadow_price=allocation.shadow_price,
+            exactly_optimal=allocation.exactly_optimal))
+
+    rough = sum(1 for p in result.points if not p.exactly_optimal)
+    if rough:
+        result.notes.append(
+            "%d of %d scenarios had a non-concave response curve, where "
+            "greedy allocation is a strong heuristic rather than provably "
+            "optimal" % (rough, len(result.points)))
+    return result

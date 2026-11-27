@@ -11,8 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.fluids import GasProperties, LiquidProperties
-from phasespace.sim.wells import (
+from resx.sim.fluids import GasProperties, LiquidProperties
+from resx.sim.wells import (
     BEGGS_BRILL,
     HAGEDORN_BROWN,
     SINGLE_PHASE_GAS,

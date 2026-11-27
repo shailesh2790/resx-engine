@@ -1,6 +1,6 @@
 """Tests for the component-based simulation engine.
 
-The solver is the audit anchor for everything else in PhaseSpace -- the
+The solver is the audit anchor for everything else in ResX -- the
 surrogate trains against it and the UI shows its answer next to every
 prediction -- so it has to be trusted before anything downstream means
 anything. These check it against closed-form answers and hand-calculable
@@ -14,9 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.physics.weymouth import GasProperties as LegacyGas
-from phasespace.physics.weymouth import weymouth_flow
-from phasespace.sim.components import (
+from resx.physics.weymouth import GasProperties as LegacyGas
+from resx.physics.weymouth import weymouth_flow
+from resx.sim.components import (
     AGA,
     FIXED_FLOW,
     OUTLET_PRESSURE,
@@ -36,8 +36,8 @@ from phasespace.sim.components import (
     fully_turbulent_transmission_factor,
     swamee_jain_friction_factor,
 )
-from phasespace.sim.fluids import _DAK, GasProperties, LiquidProperties, z_factor_dak
-from phasespace.sim.solver import FLOW, GAS, LIQUID, PRESSURE, Network, Node, solve
+from resx.sim.fluids import _DAK, GasProperties, LiquidProperties, z_factor_dak
+from resx.sim.solver import FLOW, GAS, LIQUID, PRESSURE, Network, Node, solve
 
 SPIKE_GAS = GasProperties(gravity=0.65, temperature_r=520.0, fixed_z=0.95)
 REAL_GAS = GasProperties(gravity=0.65, temperature_r=520.0)

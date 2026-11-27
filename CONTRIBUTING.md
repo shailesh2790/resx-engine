@@ -38,9 +38,9 @@ belongs there:
 
 * **NORSOK M-506 alongside de Waard & Milliams.** The two disagree, and
   reporting both with the disagreement visible is more honest than
-  picking one. `phasespace/sim/integrity.py`
+  picking one. `resx/sim/integrity.py`
 * **The Jones IPR**, which adds a turbulence term Vogel and Fetkovich
-  lack. `phasespace/sim/wells.py` already has Vogel, Fetkovich,
+  lack. `resx/sim/wells.py` already has Vogel, Fetkovich,
   productivity-index, composite and gas back-pressure forms, so this
   slots in beside them.
 * **The Gray correlation**, which is absent. It is the usual choice for
@@ -51,7 +51,7 @@ belongs there:
   example Taitel–Dukler.
 * **Temperature prediction.** The thermal model is given measured
   temperature rather than asked to predict it, which is a real gap:
-  see `phasespace/sim/thermal.py`.
+  see `resx/sim/thermal.py`.
 
 ## House rules
 
@@ -79,8 +79,8 @@ here deliberately sweep a range for this reason.
 **5. No operator data, ever.** Not in code, not in fixtures, not in test
 names, not in comments. `tests/test_nothing_private_ships.py` enforces
 this against the whole tracked tree and will fail the build. If you need a
-realistic fixture, generate one — `phasespace/reservoir/synthetic.py` and
-`phasespace/rodpump/synthetic.py` exist for this.
+realistic fixture, generate one — `resx/reservoir/synthetic.py` and
+`resx/rodpump/synthetic.py` exist for this.
 
 ## Mechanics
 

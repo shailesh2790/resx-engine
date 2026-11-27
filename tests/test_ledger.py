@@ -17,8 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.ledger import GENESIS, Ledger
-from phasespace.sim.provenance import Provenance
+from resx.sim.ledger import GENESIS, Ledger
+from resx.sim.provenance import Provenance
 
 
 def bundle(name="well_pressure_traverse", value=510.8):
@@ -280,7 +280,7 @@ def test_the_digest_does_not_depend_on_key_order(tmp_path):
 
 def test_a_registry_with_a_ledger_records_every_answer(tmp_path):
     """The point of the whole file: evidence that outlives the reply."""
-    from phasespace.mcp.tools import build_registry
+    from resx.mcp.tools import build_registry
 
     led = Ledger(tmp_path / "calls.jsonl")
     registry = build_registry()
@@ -303,7 +303,7 @@ def test_a_refusal_is_recorded_too(tmp_path):
     """What was asked and why it could not be answered is exactly what an
     auditor reconstructing a decision needs. Recording only the successes
     would leave the most interesting moments missing."""
-    from phasespace.mcp.tools import build_registry
+    from resx.mcp.tools import build_registry
 
     led = Ledger(tmp_path / "calls.jsonl")
     registry = build_registry()
@@ -320,7 +320,7 @@ def test_a_refusal_is_recorded_too(tmp_path):
 
 def test_the_answer_reports_the_digest_it_was_recorded_under(tmp_path):
     """So a caller can cite the record without reading the file."""
-    from phasespace.mcp.tools import build_registry
+    from resx.mcp.tools import build_registry
 
     led = Ledger(tmp_path / "calls.jsonl")
     registry = build_registry()
@@ -332,7 +332,7 @@ def test_the_answer_reports_the_digest_it_was_recorded_under(tmp_path):
 
 def test_without_a_ledger_nothing_is_recorded_and_nothing_breaks(tmp_path):
     """The default. A serverless deployment has nowhere durable to write."""
-    from phasespace.mcp.tools import build_registry
+    from resx.mcp.tools import build_registry
 
     registry = build_registry()
     assert registry.ledger is None
@@ -344,7 +344,7 @@ def test_a_broken_ledger_does_not_swallow_the_answer(tmp_path):
     """The caller asked a question and the engine answered it. A storage
     failure must be reported, not allowed to discard the answer -- but it
     must be visible rather than silent."""
-    from phasespace.mcp.tools import build_registry
+    from resx.mcp.tools import build_registry
 
     class Broken:
         def append(self, _bundle):
@@ -361,7 +361,7 @@ def test_a_broken_ledger_does_not_swallow_the_answer(tmp_path):
 
 
 def test_a_session_of_calls_verifies_as_one_chain(tmp_path):
-    from phasespace.mcp.tools import build_registry
+    from resx.mcp.tools import build_registry
 
     led = Ledger(tmp_path / "calls.jsonl")
     registry = build_registry()

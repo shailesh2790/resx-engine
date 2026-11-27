@@ -15,10 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.rodpump.classifier import CardClassifier, evaluate, train_classifier
-from phasespace.rodpump.diagnosis import FEATURE_NAMES
-from phasespace.rodpump.synthetic import FAULTS, PumpSpec, downhole_card
-from phasespace.rodpump.training import (
+from resx.rodpump.classifier import CardClassifier, evaluate, train_classifier
+from resx.rodpump.diagnosis import FEATURE_NAMES
+from resx.rodpump.synthetic import FAULTS, PumpSpec, downhole_card
+from resx.rodpump.training import (
     balance_classes,
     build_dataset,
     sample_well,
@@ -151,7 +151,7 @@ def test_fillage_is_measured_not_predicted(trained):
     """Fillage is read off the card and converts straight into barrels. Asking
     a classifier to guess a quantity the card already states would add error
     for nothing."""
-    from phasespace.rodpump.analysis import measure
+    from resx.rodpump.analysis import measure
 
     model, _ = trained
     card = downhole_card("fluid_pound", SPEC, severity=0.6)
@@ -163,7 +163,7 @@ def test_inference_needs_only_numpy():
     """The deployment constraint. The serverless function carries numpy and
     nothing else, and a model that cannot run where the answer is needed is a
     research result rather than a feature."""
-    import phasespace.rodpump.classifier as module
+    import resx.rodpump.classifier as module
 
     source = Path(module.__file__).read_text(encoding="utf-8")
     body = source.split("# ------------------------------------------------------------- training")[0]

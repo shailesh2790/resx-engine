@@ -216,7 +216,7 @@ def simulate(deck, out_dir, python=None, timeout=3600) -> ReservoirRun:
     meta = out_dir / "run.json"
 
     command = [python or sys.executable, "-m",
-               "phasespace.reservoir._jutul_worker",
+               "resx.reservoir._jutul_worker",
                str(deck), str(npz), str(meta)]
     completed = subprocess.run(command, capture_output=True, text=True,
                                timeout=timeout,

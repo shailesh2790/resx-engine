@@ -34,7 +34,7 @@ linearisation's error compounds along a path no gathering system has.
 That decay is the honest argument for a graph network rather than against
 one: it is exactly the regime a learned model could cover, and
 `benchmark` is how anyone would find out. The scaffold in
-`phasespace/model` is the drop-in -- anything returning node id to
+`resx/model` is the drop-in -- anything returning node id to
 pressure fits where this does.
 
 The worst measured case costs 10% more iterations, which is the bounded

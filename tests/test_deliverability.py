@@ -19,14 +19,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.deliverability import (
+from resx.sim.deliverability import (
     MIN_RATES,
     RatePoint,
     fit,
     pseudopressure,
 )
-from phasespace.sim.fluids import GasProperties
-from phasespace.sim.units import f_to_r
+from resx.sim.fluids import GasProperties
+from resx.sim.units import f_to_r
 
 GAS = GasProperties(gravity=0.65, temperature_r=f_to_r(180.0))
 

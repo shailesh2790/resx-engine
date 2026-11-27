@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.decline import (
+from resx.sim.decline import (
     DAYS_PER_YEAR,
     DEFAULT_TERMINAL_DECLINE,
     MAX_FITTED_B,

@@ -13,8 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.components import fully_turbulent_friction_factor
-from phasespace.sim.fittings import (
+from resx.sim.components import fully_turbulent_friction_factor
+from resx.sim.fittings import (
     BALL_VALVE,
     ELBOW_90_LONG_RADIUS,
     ELBOW_90_STANDARD,
@@ -32,8 +32,8 @@ from phasespace.sim.fittings import (
     resistance_coefficient,
     total_equivalent_length_ft,
 )
-from phasespace.sim.fluids import GasProperties
-from phasespace.sim.sizing import (
+from resx.sim.fluids import GasProperties
+from resx.sim.sizing import (
     DEFAULT_CANDIDATES,
     STD_PIPE_ID_IN,
     PipeRoute,

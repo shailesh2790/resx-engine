@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.rodpump.batch import (
+from resx.rodpump.batch import (
     DISCREPANCY_THRESHOLD,
     WellInput,
     analyse_batch,
@@ -22,8 +22,8 @@ from phasespace.rodpump.batch import (
     parse_long_csv,
     summarise,
 )
-from phasespace.rodpump.rodstring import taper_86
-from phasespace.rodpump.synthetic import PumpSpec, surface_card_for
+from resx.rodpump.rodstring import taper_86
+from resx.rodpump.synthetic import PumpSpec, surface_card_for
 
 
 def card_for(fault, severity=0.7, spm=8.0):

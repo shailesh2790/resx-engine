@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.reservoir.jutul import (
+from resx.reservoir.jutul import (
     CUMULATIVE_SECOND_FACTOR,
     PA_PER_PSI,
     ReservoirRun,

@@ -1,4 +1,3 @@
-=== the file to paste: .github/workflows/tests.yml ===
 name: tests
 
 on:
@@ -38,13 +37,13 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest tests/ -q
 
-  # `phasespace/sim` claims to run on numpy and the standard library
+  # `resx/sim` claims to run on numpy and the standard library
   # alone. That is a real constraint, not a preference: it is what lets
   # the engine deploy into a serverless function with a hard size limit,
   # where scipy does not fit. An accidental scipy import at module scope
   # would break that deployment and would not show up in any job above.
   #
-  # The scope is `sim` only. `phasespace/reservoir` needs scipy at import
+  # The scope is `sim` only. `resx/reservoir` needs scipy at import
   # and is not under this constraint.
   numpy-only:
     needs: privacy
@@ -55,13 +54,13 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install numpy pytest
-      - name: Import every phasespace/sim module without scipy
+      - name: Import every resx/sim module without scipy
         run: |
           python - <<'PY'
           import importlib, pathlib, sys
           sys.modules["scipy"] = None   # make any import of it fail loudly
           failed = []
-          for path in sorted(pathlib.Path("phasespace/sim").rglob("*.py")):
+          for path in sorted(pathlib.Path("resx/sim").rglob("*.py")):
               if path.name == "__init__.py":
                   continue
               name = ".".join(path.with_suffix("").parts)
@@ -72,6 +71,6 @@ jobs:
           if failed:
               print("\n".join(failed))
               sys.exit("modules that cannot import without scipy")
-          print("all phasespace/sim modules import on numpy alone")
+          print("all resx/sim modules import on numpy alone")
           PY
-Shell cwd was reset to c:\MLProject\SpaceY
+

@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from phasespace.physics.dataset import generate_dataset, generate_sample
+from resx.physics.dataset import generate_dataset, generate_sample
 
 
 def test_generate_sample_produces_valid_graph_shapes():

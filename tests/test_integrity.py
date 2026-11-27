@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.integrity import (
+from resx.sim.integrity import (
     FILM_TEMPERATURE_C,
     OIL_WETTING_WATER_CUT,
     PSI_PER_BAR,

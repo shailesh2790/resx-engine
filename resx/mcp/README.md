@@ -1,10 +1,10 @@
-# The PhaseSpace MCP server
+# The ResX MCP server
 
 The engine as tools an agent may call, over the Model Context Protocol.
 
 ```bash
-python -m phasespace.mcp --list      # the catalogue
-python -m phasespace.mcp             # serve on stdio
+python -m resx.mcp --list      # the catalogue
+python -m resx.mcp             # serve on stdio
 ```
 
 Client configuration, for Claude Desktop, Claude Code, or anything else
@@ -13,10 +13,10 @@ that speaks MCP over stdio:
 ```json
 {
   "mcpServers": {
-    "phasespace": {
+    "resx": {
       "command": "python",
-      "args": ["-m", "phasespace.mcp"],
-      "cwd": "/path/to/PhaseSpace"
+      "args": ["-m", "resx.mcp"],
+      "cwd": "/path/to/ResX"
     }
   }
 }
@@ -122,8 +122,8 @@ retrieve. Point the server at a file and every call lands in an
 append-only ledger:
 
 ```bash
-PHASESPACE_LEDGER=evidence.jsonl python -m phasespace.mcp
-PHASESPACE_LEDGER=evidence.jsonl python -m phasespace.mcp --verify
+RESX_LEDGER=evidence.jsonl python -m resx.mcp
+RESX_LEDGER=evidence.jsonl python -m resx.mcp --verify
 ```
 
 ```
@@ -174,7 +174,7 @@ believed.
   ledger above covers a self-hosted deployment, which is the one this is
   aimed at. On a platform with an ephemeral filesystem it needs object
   storage or the customer's own historian behind it, and that is not
-  written. Note also that `phasespace/sim/audit.py` is unrelated despite
+  written. Note also that `resx/sim/audit.py` is unrelated despite
   the name -- it is a production-history audit, and the collision is how
   the absence of a real ledger stayed invisible for a while.
 - **The agents themselves.** This is the tool surface they stand on. The

@@ -19,14 +19,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.components import GasPipe
-from phasespace.sim.coupled import (
+from resx.sim.components import GasPipe
+from resx.sim.coupled import (
     TEMPERATURE_TOLERANCE_R,
     coupled_profile,
 )
-from phasespace.sim.fluids import GasProperties
-from phasespace.sim.thermal import ThermalPath, ThermalStream
-from phasespace.sim.units import f_to_r
+from resx.sim.fluids import GasProperties
+from resx.sim.thermal import ThermalPath, ThermalStream
+from resx.sim.units import f_to_r
 
 GAS = GasProperties(gravity=0.65, temperature_r=f_to_r(100.0))
 PATH = ThermalPath(diameter_ft=1.0, overall_u=0.6, ambient_r=f_to_r(50.0))

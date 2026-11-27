@@ -797,9 +797,14 @@ def nodal_analysis(
     # Walk down from the highest rate to find the first sign change: that is
     # the stable intersection.
     bracket = None
+    sign_low = 0.0
     for i in range(len(rates) - 1, 0, -1):
         if difference[i] * difference[i - 1] <= 0.0:
             bracket = (rates[i - 1], rates[i])
+            # The sign at the low end is already known here. Carrying it
+            # out of this loop is what lets the bisection below cost one
+            # traverse per step instead of two.
+            sign_low = difference[i - 1]
             break
 
     if bracket is None:
@@ -814,15 +819,22 @@ def nodal_analysis(
         return NodalResult(0.0, 0.0, 0.0, False, ipr_curve, vlp_curve, notes)
 
     low, high = bracket
+    # One traverse per step, not two. The previous spelling recomputed the
+    # whole VLP at `low` on every iteration to get a sign it already knew:
+    # `low` only moves when the bracket moves, and when it does the sign
+    # that replaces it is the one just computed at `mid`. On the reference
+    # case that was 16 of 56 traverses -- 29% of the solve -- spent
+    # re-deriving a number that had not changed. The answer is identical by
+    # construction, because a traverse is deterministic and the value being
+    # carried is the value that was being recomputed.
     for _ in range(60):
         mid = 0.5 * (low + high)
-        p_ipr = _pwf_for_rate(ipr, mid, aof)
-        p_vlp = pwf_at(mid)
-        if (p_vlp - p_ipr) * (
-                pwf_at(low) - _pwf_for_rate(ipr, low, aof)) <= 0.0:
+        difference_mid = pwf_at(mid) - _pwf_for_rate(ipr, mid, aof)
+        if difference_mid * sign_low <= 0.0:
             high = mid
         else:
             low = mid
+            sign_low = difference_mid
         if abs(high - low) < 1e-6 * q_max:
             break
 

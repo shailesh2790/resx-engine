@@ -1,4 +1,10 @@
-# PhaseSpace Engine
+# ResX Engine
+
+[![tests](https://github.com/shailesh2790/resx-engine/actions/workflows/tests.yml/badge.svg)](https://github.com/shailesh2790/resx-engine/actions/workflows/tests.yml)
+
+```bash
+pip install resx
+```
 
 A production-engineering physics kernel you can read, check against the
 papers it cites, and reproduce.
@@ -10,9 +16,9 @@ library alone, every correlation is named and attributed, and every
 accuracy claim below is measured rather than asserted.
 
 ```python
-from phasespace.sim.wells import (Tubing, ProductionStream,
-                                  pressure_traverse, HAGEDORN_BROWN)
-from phasespace.sim.fluids import GasProperties
+from resx.sim.wells import (Tubing, ProductionStream,
+                            pressure_traverse, HAGEDORN_BROWN)
+from resx.sim.fluids import GasProperties
 
 tubing = Tubing(depth_ft=8000.0, inner_diameter_in=2.441)
 stream = ProductionStream(gas_rate_scf_d=1.5e6,
@@ -132,7 +138,7 @@ how fast it is reached, and the solver verifies that it didn't.
 | Integrity | de Waard & Milliams CO₂ corrosion with siderite film and oil-wetting flags |
 | Uncertainty | Split conformal prediction, CQR, ES-MDA history matching |
 
-Dependencies: `phasespace/sim` — the whole of the above except the
+Dependencies: `resx/sim` — the whole of the above except the
 reservoir models — runs on **numpy and the standard library alone**, and
 CI enforces that on every commit. It is a real constraint rather than a
 preference: it is what lets the engine deploy into a serverless function
@@ -140,7 +146,7 @@ with a hard size limit that scipy does not fit inside. Where scipy is
 present it is used for sparse linear algebra and bounded least squares,
 and the engine falls back to dense numpy when it is not.
 
-`phasespace/reservoir` (CRM and the synthetic generators) does require
+`resx/reservoir` (CRM and the synthetic generators) does require
 scipy, and is not under that constraint.
 
 ## Use it from an agent
@@ -149,17 +155,17 @@ The engine ships as an [MCP](https://modelcontextprotocol.io) server, so a
 language model can call the physics instead of imitating it:
 
 ```bash
-python -m phasespace.mcp --list      # the catalogue
-python -m phasespace.mcp             # serve on stdio
+python -m resx.mcp --list      # the catalogue
+python -m resx.mcp             # serve on stdio
 ```
 
 ```json
 {
   "mcpServers": {
-    "phasespace": {
+    "resx": {
       "command": "python",
-      "args": ["-m", "phasespace.mcp"],
-      "cwd": "/path/to/phasespace-engine"
+      "args": ["-m", "resx.mcp"],
+      "cwd": "/path/to/resx-engine"
     }
   }
 }
@@ -191,7 +197,7 @@ production history and it refuses rather than forcing an Arps fit.
 
 Seven tools, implemented against the standard library with no SDK, so it
 runs from a stock Python on an air-gapped box. See
-[phasespace/mcp/README.md](phasespace/mcp/README.md).
+[resx/mcp/README.md](resx/mcp/README.md).
 
 
 ## Provenance
@@ -201,7 +207,7 @@ produced it, so a figure quoted eighteen months ago can be re-derived
 from the build that made it:
 
 ```python
-from phasespace.sim.provenance import engine_fingerprint, verify_fingerprint
+from resx.sim.provenance import engine_fingerprint, verify_fingerprint
 engine_fingerprint()     # '61c9045ea5ee'
 verify_fingerprint()     # (True, stamped, computed)
 ```
@@ -218,7 +224,7 @@ reduced version of it. If the two ever diverge, the hash says so.
 
 ## Reservoir simulation, and a unit bug worth knowing about
 
-`phasespace/reservoir/` runs [JutulDarcy](https://github.com/sintefmath/JutulDarcy.jl)
+`resx/reservoir/` runs [JutulDarcy](https://github.com/sintefmath/JutulDarcy.jl)
 (SINTEF, MIT) — black-oil and compositional, reads Eclipse `.DATA` decks,
 computes adjoint sensitivities. It is optional: `pip install jutuldarcy`,
 which on first import installs a Julia depot measured here at **639 s and
@@ -265,7 +271,7 @@ SPE9, EGG, OLYMPUS and NORNE as downloadable benchmarks.
 
 ## Static pressures, referenced to a datum
 
-`phasespace/sim/datum.py` moves a shut-in bottomhole pressure to a common
+`resx/sim/datum.py` moves a shut-in bottomhole pressure to a common
 datum using the survey's own measured gradient. Which gradient matters: a
 shut-in well has gas standing above liquid, and the two differ by more
 than ten times, so correcting with the wrong one invents reservoir
@@ -287,7 +293,7 @@ to 55.
 ## Measuring what a recommendation delivered
 
 An optimiser that says "+10 bbl/d" and is never checked is a guess with a
-decimal point. `phasespace/sim/actions.py` carries a recommendation from
+decimal point. `resx/sim/actions.py` carries a recommendation from
 proposal through a named engineer's approval to a measurement of what it
 actually produced.
 
@@ -329,8 +335,8 @@ retrieve. Point the server at a file and every call is recorded, refusals
 included:
 
 ```bash
-PHASESPACE_LEDGER=evidence.jsonl python -m phasespace.mcp
-PHASESPACE_LEDGER=evidence.jsonl python -m phasespace.mcp --verify
+RESX_LEDGER=evidence.jsonl python -m resx.mcp
+RESX_LEDGER=evidence.jsonl python -m resx.mcp --verify
 ```
 
 ```
@@ -382,7 +388,7 @@ sign off with `git commit -s`. There is no CLA.
 Apache 2.0. Use it commercially, fork it, embed it — the patent grant
 comes with it.
 
-This kernel is developed alongside a commercial product (PhaseSpace
+This kernel is developed alongside a commercial product (ResX
 Studio) that adds a workspace UI, trained surrogate models, a data
 factory, multi-well audit trails and operator validation. That is a
 separate closed codebase. The split is stated plainly so nobody

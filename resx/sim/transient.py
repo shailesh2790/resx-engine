@@ -116,6 +116,15 @@ class TransientResult:
     outlet_flow_scfd: list
     line_pack_scf: list
     pressure_profiles: list = field(default_factory=list)  # [(t, [psia per node]), ...]
+    # [(t, [ft/s per face]), ...] -- actual gas velocity, not standard.
+    #
+    # Worth returning rather than leaving the caller to reconstruct, because
+    # it cannot be reconstructed from the delivered rate: during a drawdown
+    # the mass flow is different at every point along the line, which is
+    # exactly what line pack *is*. It also rises sharply toward the
+    # low-pressure end, since the same mass occupies more volume there, and
+    # that is the number erosional-velocity screening is run against.
+    velocity_profiles: list = field(default_factory=list)
     notes: list = field(default_factory=list)
     floor_reached_at_s: float = -1.0
 
@@ -198,6 +207,7 @@ def simulate_gas_transient(
     times = []
     inlet_p, outlet_p, inlet_q, outlet_q, pack = [], [], [], [], []
     profiles = []
+    speeds = []
     notes = []
     floor_reached_at = -1.0
 
@@ -218,6 +228,13 @@ def simulate_gas_transient(
         pack.append(mass_kg / line.standard_density_kg_m3() / M3_PER_FT3)
         if profile_every and step % profile_every == 0:
             profiles.append((t, [float(v / PA_PER_PSI) for v in p]))
+            # v = w / (rho A), with rho = p/a^2 at the face. The mass flow
+            # lives on faces and the pressure on nodes, so the face density
+            # is the mean of the two cells it divides.
+            face_p = 0.5 * (p[:-1] + p[1:])
+            rho_face = np.maximum(face_p / a2, 1e-9)
+            speeds.append((t, [float(v / M_PER_FT)
+                               for v in w / (rho_face * area)]))
 
         if step == n_steps:
             break
@@ -278,6 +295,7 @@ def simulate_gas_transient(
         outlet_flow_scfd=outlet_q,
         line_pack_scf=pack,
         pressure_profiles=profiles,
+        velocity_profiles=speeds,
         notes=notes,
         floor_reached_at_s=floor_reached_at,
     )
@@ -346,6 +364,14 @@ class SurgeLine:
     roughness_in: float = 0.0018
     liquid: LiquidProperties = field(default_factory=LiquidProperties)
     segments: int = 20
+    # The pressure below which the liquid column separates and a vapour
+    # cavity opens. Atmospheric is a deliberately conservative stand-in: true
+    # column separation happens at the liquid's own vapour pressure, which
+    # `LiquidProperties` does not carry, and a crude at pipeline temperature
+    # sits well below 14.7 psia. Raise it to the real vapour pressure when
+    # you know it; the only thing this number decides is when the solver
+    # stops claiming its answer is a prediction.
+    vapour_pressure_psia: float = 14.696
 
     def __post_init__(self):
         if self.segments < 2:
@@ -397,6 +423,23 @@ class SurgeResult:
     valve_pressure_psia: list
     upstream_pressure_psia: list
     node_positions_mi: list
+    notes: list = field(default_factory=list)
+    # When and where the column first separated, or -1 if it never did.
+    cavitation_at_s: float = -1.0
+    cavitation_at_mi: float = -1.0
+
+    @property
+    def column_separated(self) -> bool:
+        """Whether a vapour cavity opened anywhere on the line.
+
+        If it did, the method of characteristics is solving the wrong
+        equations from that moment on: it assumes a continuous liquid column
+        and will report a negative absolute pressure, which is not a low
+        number but an impossible one. Modelling the cavity is a two-phase
+        extension this solver does not have, so the honest output is the
+        limit and the time it was crossed.
+        """
+        return self.cavitation_at_s >= 0.0
 
     @property
     def maximum_pressure_psia(self) -> float:
@@ -477,6 +520,12 @@ def simulate_valve_closure(
     profiles = []
     valve_p = []
     upstream_p = []
+    notes = []
+    cavitation_at_s = -1.0
+    cavitation_at_mi = -1.0
+    # Head, not pressure, so the check costs one comparison per step rather
+    # than a conversion of the whole profile.
+    cavitation_head = line.vapour_pressure_psia * PA_PER_PSI / (rho * g)
 
     n_steps = max(int(round(duration_s / dt)), 1)
     for step in range(n_steps + 1):
@@ -519,6 +568,22 @@ def simulate_valve_closure(
 
         h, q = h_new, q_new
 
+        if cavitation_at_s < 0.0:
+            lowest = int(np.argmin(h))
+            if h[lowest] < cavitation_head:
+                cavitation_at_s = t + dt
+                cavitation_at_mi = lowest * line.length_mi / n
+                notes.append(
+                    "the column separates %.2f mi along the line at t = %.3f s: "
+                    "pressure there falls below %.1f psia, so a vapour cavity "
+                    "opens and the continuous-column assumption this solver "
+                    "makes stops holding. The downsurge and everything after "
+                    "it is not a prediction -- a cavity that collapses can "
+                    "produce a second peak higher than the first, and nothing "
+                    "here models that."
+                    % (cavitation_at_mi, cavitation_at_s,
+                       line.vapour_pressure_psia))
+
     positions = [i * line.length_mi / n for i in range(n + 1)]
     return SurgeResult(
         times_s=times,
@@ -526,6 +591,9 @@ def simulate_valve_closure(
         valve_pressure_psia=valve_p,
         upstream_pressure_psia=upstream_p,
         node_positions_mi=positions,
+        notes=notes,
+        cavitation_at_s=cavitation_at_s,
+        cavitation_at_mi=cavitation_at_mi,
     )
 
 

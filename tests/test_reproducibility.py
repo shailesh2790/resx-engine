@@ -36,7 +36,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from phasespace.sim.provenance import (  # noqa: E402
+from resx.sim.provenance import (  # noqa: E402
     FINGERPRINT_LENGTH,
     Provenance,
     compute_fingerprint,
@@ -47,7 +47,7 @@ PROBE = Path(__file__).resolve().parent / "determinism_probe.py"
 VENDORED = ROOT / "web" / "api" / "_engine"
 
 # The two tests below guard a *vendored* copy of the engine -- a deployment
-# that bundles `phasespace/sim` rather than importing it, which is how the
+# that bundles `resx/sim` rather than importing it, which is how the
 # engine reaches a serverless function with a size limit. A stale copy
 # serves old physics under a new build and nothing else in the suite
 # notices, so the check is worth having wherever it applies.
@@ -126,7 +126,7 @@ def test_the_fingerprint_changes_when_the_physics_does():
     0.1% and restoring it, because a fingerprint that survives a change to
     the physics is decoration.
     """
-    target = ROOT / "phasespace" / "sim" / "chokes.py"
+    target = ROOT / "resx" / "sim" / "chokes.py"
     original = target.read_text(encoding="utf-8")
     before = compute_fingerprint()
     try:
@@ -146,7 +146,7 @@ def test_the_fingerprint_ignores_line_endings():
     than the physics."""
     import hashlib
 
-    source = ROOT / "phasespace" / "sim" / "units.py"
+    source = ROOT / "resx" / "sim" / "units.py"
     content = source.read_bytes()
     lf = content.replace(b"\r\n", b"\n")
     crlf = lf.replace(b"\n", b"\r\n")
@@ -179,7 +179,7 @@ def test_the_vendored_engine_matches_the_source():
     rather than only saying the hashes differ.
     """
     assert VENDORED.is_dir(), "no vendored engine at %s" % VENDORED
-    source_dir = ROOT / "phasespace" / "sim"
+    source_dir = ROOT / "resx" / "sim"
 
     stale = []
     for vendored in sorted(VENDORED.glob("*.py")):

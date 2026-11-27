@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.fluids import (
+from resx.sim.fluids import (
     Z_TABLE_HIGH,
     Z_TABLE_LOW,
     Z_TABLE_POINTS,

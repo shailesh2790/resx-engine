@@ -54,7 +54,7 @@ import hashlib
 import json
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 # The digest of the record before the first one. A fixed, visible constant
@@ -269,3 +269,164 @@ class Ledger:
         return {"records": total, "by_calculation": counts,
                 "engines": sorted(engines), "first": first, "last": last,
                 "head": self.head()}
+
+
+# ======================================================== replaying ========
+#
+# `verify` proves the file has not been edited. Replay proves the answers in
+# it were real: that running the recorded inputs again produces the recorded
+# outputs, byte for byte. Those are different claims, and only the second one
+# answers an auditor asking whether a number was computed or typed.
+#
+# **A different engine is not a failed replay.** If the row was produced by a
+# build you are no longer running, the honest report is that it cannot be
+# replayed here -- not that it disagrees. Reporting a version difference as a
+# mismatch would train everyone to ignore mismatches, which is the one
+# outcome that makes the whole mechanism worthless. `comparable` carries that
+# distinction and `ok` is only ever claimed within one engine.
+
+
+@dataclass
+class Replay:
+    """Whether one recorded answer reproduces, and if not, where it differs."""
+
+    index: int
+    calculation: str
+    ok: bool
+    comparable: bool
+    recorded_fingerprint: str = ""
+    current_fingerprint: str = ""
+    differences: list = field(default_factory=list)
+    reason: str = ""
+
+    def describe(self) -> str:
+        if not self.comparable:
+            return ("record %d (%s) was computed by engine %s and this is %s, "
+                    "so it cannot be replayed here"
+                    % (self.index, self.calculation,
+                       self.recorded_fingerprint or "unknown",
+                       self.current_fingerprint or "unknown"))
+        if self.ok:
+            return "record %d (%s) reproduced exactly" % (self.index,
+                                                          self.calculation)
+        if self.reason:
+            return ("record %d (%s) did not reproduce: %s"
+                    % (self.index, self.calculation, self.reason))
+        return ("record %d (%s) did not reproduce: %s differ"
+                % (self.index, self.calculation, ", ".join(self.differences)))
+
+
+@dataclass
+class ReplayReport:
+    """The whole ledger replayed, with the one number the gate asks for."""
+
+    results: list = field(default_factory=list)
+
+    @property
+    def comparable(self) -> list:
+        return [r for r in self.results if r.comparable]
+
+    @property
+    def reproduced(self) -> int:
+        return sum(1 for r in self.comparable if r.ok)
+
+    @property
+    def fraction(self) -> float:
+        """Of the rows this engine *can* replay, how many did.
+
+        Deliberately the denominator rather than every row: a ledger that
+        spans three releases would otherwise look like it was failing when
+        the only thing wrong is that two of those builds are not installed.
+        """
+        rows = self.comparable
+        return self.reproduced / len(rows) if rows else 0.0
+
+    @property
+    def ok(self) -> bool:
+        return bool(self.comparable) and self.reproduced == len(self.comparable)
+
+    def describe(self) -> str:
+        skipped = len(self.results) - len(self.comparable)
+        if not self.results:
+            return "empty ledger, nothing to replay"
+        if not self.comparable:
+            return ("%d records, none of them from this engine build"
+                    % len(self.results))
+        head = ("%d of %d replayable records reproduced exactly (%.0f%%)"
+                % (self.reproduced, len(self.comparable), 100 * self.fraction))
+        if skipped:
+            head += ", %d from other engine builds skipped" % skipped
+        if self.ok:
+            return head
+        failures = [r.describe() for r in self.comparable if not r.ok]
+        return head + "\n  " + "\n  ".join(failures[:10])
+
+
+def _canonical(value) -> str:
+    """The same serialisation the digest uses, for the same reason.
+
+    Comparing outputs with `==` would make a replay pass or fail on
+    dictionary ordering and on int-versus-float for the same number. Hashing
+    material and compared material have to be produced the same way, or
+    "reproduced exactly" means something different from what the chain
+    guarantees.
+    """
+    return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                      default=str)
+
+
+def replay_record(record: Record, run, current_fingerprint: str = "") -> Replay:
+    """Re-run one recorded calculation and compare it with what was stored.
+
+    `run(calculation, inputs) -> outputs` is passed in rather than imported.
+    The tool registry lives in `resx.mcp`, which imports this module,
+    so importing it back would be a cycle -- and it keeps this file testable
+    with no agent surface installed.
+    """
+    recorded_engine = record.engine_fingerprint
+    calculation = record.calculation
+    result = Replay(index=record.index, calculation=calculation, ok=False,
+                    comparable=True, recorded_fingerprint=recorded_engine,
+                    current_fingerprint=current_fingerprint)
+
+    if current_fingerprint and recorded_engine and \
+            current_fingerprint != recorded_engine:
+        result.comparable = False
+        return result
+
+    if not calculation:
+        result.reason = "the record names no calculation"
+        return result
+    if "inputs" not in record.payload:
+        result.reason = "the record kept no inputs, so there is nothing to re-run"
+        return result
+
+    try:
+        produced = run(calculation, record.payload.get("inputs") or {})
+    except Exception as exc:                                  # noqa: BLE001
+        result.reason = "re-running it raised %s: %s" % (type(exc).__name__, exc)
+        return result
+
+    expected = record.payload.get("outputs") or {}
+    produced = produced or {}
+    if _canonical(produced) == _canonical(expected):
+        result.ok = True
+        return result
+
+    # Name the fields that moved. An auditor needs to know whether one
+    # number drifted in its last digit or the whole answer changed.
+    keys = sorted(set(expected) | set(produced))
+    result.differences = [
+        key for key in keys
+        if _canonical(expected.get(key)) != _canonical(produced.get(key))
+    ] or ["the output shape"]
+    return result
+
+
+def replay_ledger(ledger: "Ledger", run, current_fingerprint: str = "") -> ReplayReport:
+    """Replay every row. The gate asks for 100% of them."""
+    report = ReplayReport()
+    for record in ledger.records():
+        report.results.append(
+            replay_record(record, run, current_fingerprint))
+    return report

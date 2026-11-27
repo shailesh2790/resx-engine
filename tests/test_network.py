@@ -10,8 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from phasespace.physics.network import DEMAND, SOURCE, Edge, Network, Node, solve_network
-from phasespace.physics.weymouth import GasProperties, weymouth_flow
+from resx.physics.network import DEMAND, SOURCE, Edge, Network, Node, solve_network
+from resx.physics.weymouth import GasProperties, weymouth_flow
 
 
 def test_single_pipe_matches_closed_form_weymouth():

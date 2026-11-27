@@ -20,8 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.fluids import GasProperties
-from phasespace.sim.thermal import (
+from resx.sim.fluids import GasProperties
+from resx.sim.thermal import (
     DEFAULT_GAS_CP_BTU_LB_F,
     ThermalPath,
     ThermalStream,
@@ -34,7 +34,7 @@ from phasespace.sim.thermal import (
     relaxation_length_ft,
     temperature_profile,
 )
-from phasespace.sim.units import f_to_r, r_to_f
+from resx.sim.units import f_to_r, r_to_f
 
 # A 12 in buried gas line, 20 miles, in 50 degF soil.
 PATH = ThermalPath(diameter_ft=1.0, overall_u=0.6, ambient_r=f_to_r(50.0))

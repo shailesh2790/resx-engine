@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.conformal import (
+from resx.sim.conformal import (
     MIN_CALIBRATION,
     ConformalInterval,
     StratifiedConformal,
@@ -283,8 +283,8 @@ def test_the_decline_band_becomes_a_guarantee():
     Coverage is checked on a completely separate field, because calibrating
     and scoring on the same wells would measure nothing.
     """
-    from phasespace.sim.conformal import empirical_coverage
-    from phasespace.sim.decline import (
+    from resx.sim.conformal import empirical_coverage
+    from resx.sim.decline import (
         DAYS_PER_YEAR, ArpsDecline, conformal_band, fit_arps)
 
     def field(count, seed):
@@ -328,7 +328,7 @@ def test_the_decline_band_becomes_a_guarantee():
 
 
 def test_a_field_too_short_to_fit_and_score_is_refused():
-    from phasespace.sim.decline import conformal_band
+    from resx.sim.decline import conformal_band
 
     with pytest.raises(ValueError, match="enough history"):
         conformal_band([("W1", np.arange(5) * 30.44, np.full(5, 100.0))])

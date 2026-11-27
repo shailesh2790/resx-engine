@@ -25,15 +25,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.fluids import GasProperties
-from phasespace.sim.materialbalance import (
+from resx.sim.fluids import GasProperties
+from resx.sim.materialbalance import (
     MIN_PRESSURE_PSIA,
     GasTank,
     OilTank,
     fit_gas_balance,
     fit_oil_balance,
 )
-from phasespace.sim.pvt_oil import (
+from resx.sim.pvt_oil import (
     STANDING,
     VAZQUEZ_BEGGS,
     OilPVT,

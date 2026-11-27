@@ -181,7 +181,7 @@ def test_no_measurement_data_formats_are_tracked():
         "measurement-data files are tracked:\n  "
         + "\n  ".join(offenders)
         + "\n\nGenerate fixtures instead -- see "
-          "phasespace/reservoir/synthetic.py.")
+          "resx/reservoir/synthetic.py.")
 
 
 @needs_git

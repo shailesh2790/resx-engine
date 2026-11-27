@@ -22,8 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.sim.fluids import GasProperties, LiquidProperties
-from phasespace.sim.gaslift import (
+from resx.sim.fluids import GasProperties, LiquidProperties
+from resx.sim.gaslift import (
     MIN_TESTS,
     GasLiftWell,
     allocate,
@@ -32,8 +32,8 @@ from phasespace.sim.gaslift import (
     curve_from_nodal,
     show_the_maths,
 )
-from phasespace.sim.units import f_to_r
-from phasespace.sim.wells import ProductivityIndexIPR, Tubing
+from resx.sim.units import f_to_r
+from resx.sim.wells import ProductivityIndexIPR, Tubing
 
 
 def synthetic_well(name, natural, uplift, response, friction, q_min=1000.0,

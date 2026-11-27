@@ -23,14 +23,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.components import GasPipe
-from phasespace.sim.fluids import GasProperties
-from phasespace.sim.influence import (
+from resx.sim.components import GasPipe
+from resx.sim.fluids import GasProperties
+from resx.sim.influence import (
     DEFAULT_GAUGE_RESOLUTION_PSI,
     influence_matrix,
     influence_of_demand,
 )
-from phasespace.sim.solver import FLOW, GAS, PRESSURE, Network, Node, solve
+from resx.sim.solver import FLOW, GAS, PRESSURE, Network, Node, solve
 
 GAS_65 = GasProperties(gravity=0.65, temperature_r=520.0)
 

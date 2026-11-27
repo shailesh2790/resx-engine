@@ -32,19 +32,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pytest
 
-from phasespace.reservoir.crm.fit import (
+from resx.reservoir.crm.fit import (
     bootstrap_connectivity,
     distance_prior,
     fit_crm,
     identifiability,
 )
-from phasespace.reservoir.crm.model import (
+from resx.reservoir.crm.model import (
     CRMParameters,
     WellField,
     crm_predict,
     crmt_predict,
 )
-from phasespace.reservoir.synthetic import (
+from resx.reservoir.synthetic import (
     Grid,
     Well,
     five_spot,

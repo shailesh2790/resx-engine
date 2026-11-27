@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from phasespace.sim.flowassurance import (
+from resx.sim.flowassurance import (
     HAMMERSCHMIDT_K_F,
     INHIBITOR_MW,
     flow_assurance_report,
@@ -29,13 +29,13 @@ from phasespace.sim.flowassurance import (
     wax_risk_along,
     weight_percent_for_depression,
 )
-from phasespace.sim.thermal import (
+from resx.sim.thermal import (
     ThermalPath,
     ThermalStream,
     hydrate_temperature_r,
     temperature_profile,
 )
-from phasespace.sim.units import f_to_r
+from resx.sim.units import f_to_r
 
 PATH = ThermalPath(diameter_ft=1.0, overall_u=0.6, ambient_r=f_to_r(50.0))
 STREAM = ThermalStream(mass_rate_lb_hr=120_000.0)

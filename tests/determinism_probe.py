@@ -13,14 +13,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from phasespace.sim.components import GasPipe, LiquidPipe
-from phasespace.sim.decline import ArpsDecline, fit_arps
-from phasespace.sim.fluids import GasProperties, LiquidProperties
-from phasespace.sim.materialbalance import GasTank, OilTank, fit_gas_balance
-from phasespace.sim.pvt_oil import OilPVT
-from phasespace.sim.solver import FLOW, GAS, LIQUID, PRESSURE, Network, Node, solve
-from phasespace.sim.wellcalibration import WellTest, calibrate_well
-from phasespace.sim.wells import CompositeIPR, Tubing, nodal_analysis
+from resx.sim.components import GasPipe, LiquidPipe
+from resx.sim.decline import ArpsDecline, fit_arps
+from resx.sim.fluids import GasProperties, LiquidProperties
+from resx.sim.materialbalance import GasTank, OilTank, fit_gas_balance
+from resx.sim.pvt_oil import OilPVT
+from resx.sim.solver import FLOW, GAS, LIQUID, PRESSURE, Network, Node, solve
+from resx.sim.wellcalibration import WellTest, calibrate_well
+from resx.sim.wells import CompositeIPR, Tubing, nodal_analysis
 
 GAS_65 = GasProperties(gravity=0.65, temperature_r=540.0)
 
