@@ -11,6 +11,7 @@ a sentence an agent can act on rather than raising or, worse, guessing. The
 PRD's agent layer rests on "they never compute physics in their head", and
 a prompt cannot enforce that. These tests are what enforcement looks like.
 """
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -477,9 +478,20 @@ def test_an_unbounded_compute_budget_is_refused(registry, budget):
     assert "compute budget must be between" in body(result)
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("jutuldarcy") is None,
+    reason="without JutulDarcy the tool refuses for a better reason first")
 def test_a_missing_deck_names_the_benchmarks_that_do_exist(registry):
     """An agent that cannot find a deck can at least be told which ones
-    ship with the simulator."""
+    ship with the simulator.
+
+    Only a question worth asking where the simulator could actually run.
+    The tool checks for JutulDarcy *before* it checks the deck -- deliberately,
+    as the next test documents -- so on a host without Julia the honest answer
+    is "this deployment cannot simulate at all", not a list of decks it could
+    not open either way. Unguarded, this asserted that the machine running the
+    suite happened to have Julia on it, which is why it passed on the author's
+    box and failed on both CI runners."""
     result = call(registry, "reservoir_simulate",
                   {"deck": "nowhere.DATA", "approved_by": "S. Tripathi",
                    "minutes_budget": 10})
@@ -520,3 +532,84 @@ def test_the_reservoir_tool_declares_its_compute_cost_in_the_schema(registry):
     assert "minutes_budget" in schema["inputSchema"]["required"]
     assert "approved_by" in schema["inputSchema"]["required"]
     assert "milliseconds" in schema["description"]
+
+
+# ------------------------------------------- the defaults, as declared --
+
+# A call per tool that omits every optional argument, so the declared
+# defaults can be checked against what the tool actually does.
+MINIMAL_CALLS = {
+    "well_pressure_traverse": {
+        "depth_ft": 8000.0, "tubing_id_in": 2.441,
+        "wellhead_pressure_psia": 400.0, "gas_rate_scf_d": 1.5e6,
+    },
+    "well_nodal_analysis": {
+        "reservoir_pressure_psia": 3000.0, "max_rate_stb_d": 2000.0,
+        "depth_ft": 8000.0, "tubing_id_in": 2.441,
+        "wellhead_pressure_psia": 200.0,
+        # Not a declared default, and supplied because the declared one
+        # for gas-oil ratio is zero: a well with no gas cannot lift its
+        # own column, so the tool correctly refuses and there is no
+        # answer to compare. The defaults under test here are water cut,
+        # API gravity and gas gravity.
+        "gas_oil_ratio_scf_stb": 500.0,
+    },
+    "decline_curve_fit": {
+        "days": [0, 60, 120, 180, 240, 300, 360, 420, 480, 540],
+        "rates": [1000.0, 862.0, 771.0, 704.0, 652.0, 610.0, 575.0,
+                  545.0, 519.0, 497.0],
+    },
+    "gas_lift_allocate": WORKING_CALLS["gas_lift_allocate"],
+    "gas_lift_study": {
+        "wells": WORKING_CALLS["gas_lift_allocate"]["wells"],
+        "gas_from": 1000.0,
+        "gas_to": 4000.0,
+    },
+}
+
+
+def declared_defaults(registry, name):
+    schema = next(t for t in registry.schemas() if t["name"] == name)
+    return {key: spec["default"]
+            for key, spec in schema["inputSchema"]["properties"].items()
+            if isinstance(spec, dict) and "default" in spec}
+
+
+def test_every_tool_with_defaults_has_a_minimal_call(registry):
+    """So a new default cannot be declared without someone deciding how
+    it gets exercised."""
+    with_defaults = {t["name"] for t in registry.schemas()
+                     if any("default" in spec
+                            for spec in t["inputSchema"]
+                            .get("properties", {}).values()
+                            if isinstance(spec, dict))}
+    assert with_defaults <= set(MINIMAL_CALLS), (
+        "no minimal call for %s" % (with_defaults - set(MINIMAL_CALLS)))
+
+
+@pytest.mark.parametrize("name", sorted(MINIMAL_CALLS))
+def test_a_declared_default_is_what_the_tool_actually_does(registry, name):
+    """The declaration is checked by behaviour, not by reading the source.
+
+    The agent desk writes these values down before a run so an engineer
+    can see what is about to be assumed on their behalf. A schema that
+    said 0.65 while the handler used 0.60 would make that ledger a lie,
+    and a mirror of the handler's constants would drift the first time
+    one changed.
+
+    So: call the tool once omitting the optional arguments, once
+    supplying exactly the declared defaults, and require the two answers
+    to be identical. Nothing can drift past that.
+    """
+    minimal = MINIMAL_CALLS[name]
+    defaults = declared_defaults(registry, name)
+    assert defaults, "%s declares no defaults" % name
+
+    implicit = call(registry, name, dict(minimal))
+    explicit = call(registry, name, dict(minimal, **defaults))
+
+    assert implicit["isError"] is False, body(implicit)
+    assert explicit["isError"] is False, body(explicit)
+    assert bundle(implicit)["outputs"] == bundle(explicit)["outputs"], (
+        "%s: supplying the declared defaults changed the answer, so at "
+        "least one of them is not the default the handler applies" % name)
