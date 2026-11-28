@@ -1,0 +1,40 @@
+# ResX, self-hosted: the engine and agent beside a local open-weight model.
+#
+#   docker compose up -d
+#   docker compose exec model ollama pull qwen3:8b     # once, needs internet
+#   curl -s localhost:8765/health
+#   curl -s localhost:8765/ask -d '{"question": "..."}'
+#
+# After the one-time model pull the stack needs no internet connection.
+# For an air-gapped site, pull the model on a connected machine, copy the
+# `ollama` volume across, and set `internal: true` on the network below.
+services:
+  model:
+    image: ollama/ollama:0.6.8
+    volumes:
+      - ollama:/root/.ollama
+    networks: [resx]
+    # Uncomment to use an NVIDIA GPU:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
+
+  resx:
+    build: .
+    environment:
+      RESX_MODEL: "ollama:qwen3:8b"
+      OLLAMA_HOST: "http://model:11434"
+    volumes:
+      - ledger:/data          # the audit ledger survives restarts
+    ports:
+      - "127.0.0.1:8765:8765" # loopback only; put your own proxy and login in front
+    depends_on: [model]
+    networks: [resx]
+
+networks:
+  resx: {}
+
+volumes:
+  ollama: {}
+  ledger: {}

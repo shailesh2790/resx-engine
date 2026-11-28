@@ -195,9 +195,54 @@ names the six water-chemistry values it would need. Feed it sour gas and it
 cites NACE MR0175 instead of running a CO₂ correlation. Hand it a rising
 production history and it refuses rather than forcing an Arps fit.
 
-Seven tools, implemented against the standard library with no SDK, so it
+Fifteen tools, implemented against the standard library with no SDK, so it
 runs from a stock Python on an air-gapped box. See
 [resx/mcp/README.md](resx/mcp/README.md).
+
+### Or run the agent yourself, on your own model
+
+MCP needs an MCP client. `resx.agent` is the agent itself, for a site that
+wants no outside client at all: bring any model served inside your network
+(Ollama, vLLM, llama.cpp, LM Studio -- anything that speaks the OpenAI chat
+dialect) and the engine does every calculation.
+
+```bash
+python -m resx.agent --model ollama:qwen3:8b "Pr 3000 psia, AOF 1500 stb/d,   8000 ft, 2.441 in tubing, WHP 200 psia, GOR 500, WC 0.5. Operating point?"
+python -m resx.agent --checks                       # the field-judgement rules
+python -m resx.agent.server --model ollama:qwen3:8b # HTTP on 127.0.0.1:8765
+docker compose up -d                                # engine + agent + local model
+```
+
+Four rules, each enforced in code rather than in a prompt:
+
+* **The model never computes.** A *number guard* checks the final answer:
+  every figure in it must trace to the question, a tool input or a tool
+  output, allowing for rounding and percent conversion. An untraceable
+  number sends the answer back once; if it survives, the transcript marks
+  it *unverified -- do not act on it*. Arithmetic the model did itself is
+  flagged on purpose: if the figure matters, a tool should compute it.
+* **Every assumption is written down.** When a call runs on a default the
+  user did not give -- the correlation, a temperature, a gas gravity -- the
+  transcript says so. Silent simulator defaults are what agents miss (Lie
+  et al. 2026, *JutulGPT*); here they are read from the schemas and from
+  the handlers, and a test keeps that list in step with the code. It also
+  catches the ones no schema mentions: `temperature_f` is read by the nodal
+  handler and appears in no schema, so a caller reading only the schema
+  would never learn it had been assumed.
+* **Field judgement runs on every call.** Checks a senior engineer makes
+  without thinking: water cut typed as a percent, a tubing ID that is
+  really casing, wellhead pressure above reservoir pressure, a condensate
+  GOR on oil correlations (McCain 1990), a decline fit on four points or
+  with b above 1 (Fetkovich 1980). An impossible input is *stopped* before
+  the engine runs; doubtful ones travel with the answer. Each rule names
+  its source so an engineer can argue with the threshold.
+* **Every call is evidence.** The transcript quotes each provenance bundle,
+  and with `--ledger` every answer lands in the append-only audit file.
+
+What it cannot do: the guard checks that a number exists in the evidence,
+not that it is used in the right sentence; the judgement rules are screens,
+not proofs; and nothing here acts in the field -- the transcript is written
+for an engineer to sign or reject.
 
 
 ## Provenance
