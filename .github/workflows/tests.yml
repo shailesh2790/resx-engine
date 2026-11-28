@@ -28,7 +28,15 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.9", "3.11", "3.12"]
+        python-version: ["3.11", "3.12"]
+        # 3.9 is the floor pyproject.toml claims, so it is tested rather
+        # than assumed -- but ubuntu-latest is 26.04 now and no longer
+        # ships it, so that one job pins the last image that does.
+        include:
+          - os: ubuntu-22.04
+            python-version: "3.9"
+          - os: windows-latest
+            python-version: "3.9"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

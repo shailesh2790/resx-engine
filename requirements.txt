@@ -17,7 +17,12 @@ pyarrow>=14.0
 # Needed only to TRAIN the rod-pump card classifier. Inference is pure
 # numpy by design, and a test asserts scikit-learn never reaches the
 # inference path. Tests that train are skipped if it is absent.
-scikit-learn>=1.3
+#
+# The floor is 1.6 rather than 1.3 because the card classes are strings and
+# older releases crash in their own early-stopping path on them --
+# `np.isnan(y_pred)` against an object array, inside scikit-learn, not here.
+# On Python 3.9 pip resolves an affected version unless told not to.
+scikit-learn>=1.6
 
 # Reservoir simulation, and entirely optional. JutulDarcy (SINTEF, MIT) is
 # a Julia simulator; the Python wrapper installs a Julia depot on first

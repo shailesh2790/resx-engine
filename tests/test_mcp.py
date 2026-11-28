@@ -538,6 +538,19 @@ def test_the_reservoir_tool_declares_its_compute_cost_in_the_schema(registry):
 
 # A call per tool that omits every optional argument, so the declared
 # defaults can be checked against what the tool actually does.
+# Fields that measure the run rather than the physics. `gas_lift_study`
+# reports how long its scenario sweep took, so two identical calls differ in
+# it by however the machine was loaded -- which is not drift between a
+# declared default and an applied one, and is what this test is about. It
+# failed roughly two runs in three before this, on every platform; CI simply
+# made that visible rather than intermittent-on-somebody's-laptop.
+TIMING_KEYS = {"seconds"}
+
+
+def without_timings(outputs: dict) -> dict:
+    return {k: v for k, v in outputs.items() if k not in TIMING_KEYS}
+
+
 MINIMAL_CALLS = {
     "well_pressure_traverse": {
         "depth_ft": 8000.0, "tubing_id_in": 2.441,
@@ -610,6 +623,6 @@ def test_a_declared_default_is_what_the_tool_actually_does(registry, name):
 
     assert implicit["isError"] is False, body(implicit)
     assert explicit["isError"] is False, body(explicit)
-    assert bundle(implicit)["outputs"] == bundle(explicit)["outputs"], (
-        "%s: supplying the declared defaults changed the answer, so at "
-        "least one of them is not the default the handler applies" % name)
+    assert without_timings(bundle(implicit)["outputs"]) ==         without_timings(bundle(explicit)["outputs"]), (
+            "%s: supplying the declared defaults changed the answer, so at "
+            "least one of them is not the default the handler applies" % name)
