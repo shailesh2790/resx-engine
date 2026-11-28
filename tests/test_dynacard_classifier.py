@@ -38,11 +38,20 @@ def small_dataset():
 def trained(small_dataset):
     # scikit-learn is needed to *train* the classifier and deliberately not
     # to run one -- `test_sklearn_stays_out_of_the_inference_path` below
-    # asserts exactly that, and still runs without it. So a contributor who
+    # asserts exactly that, and still runs without it. So a developer who
     # installed only the engine's own dependencies gets a skip here rather
     # than a failure they did not cause.
     pytest.importorskip("sklearn",
                         reason="only training the classifier needs scikit-learn")
+    # The card classes are strings. scikit-learn's early-stopping path calls
+    # np.isnan() on its own predicted labels, which raises on a string array,
+    # and that is fixed only from 1.7.0 -- the first release that requires
+    # Python 3.10. So on 3.9 there is no scikit-learn that can train this,
+    # and there is nothing to do here but say so. Inference is unaffected:
+    # it is pure numpy by design and the rest of this file still runs.
+    if sys.version_info < (3, 10):
+        pytest.skip("training needs scikit-learn >= 1.7, which needs "
+                    "Python >= 3.10; inference is pure numpy and still tested")
     train, test = split_by_well(small_dataset, holdout_fraction=0.3, seed=3)
     balanced = balance_classes(train, seed=3)
     model = train_classifier(balanced["features"], balanced["labels"],

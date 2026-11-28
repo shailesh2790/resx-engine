@@ -18,11 +18,15 @@ pyarrow>=14.0
 # numpy by design, and a test asserts scikit-learn never reaches the
 # inference path. Tests that train are skipped if it is absent.
 #
-# The floor is 1.6 rather than 1.3 because the card classes are strings and
-# older releases crash in their own early-stopping path on them --
-# `np.isnan(y_pred)` against an object array, inside scikit-learn, not here.
-# On Python 3.9 pip resolves an affected version unless told not to.
-scikit-learn>=1.6
+# The floor is 1.7 because the card classes are strings and every earlier
+# release crashes in its own early-stopping path on them: `np.isnan(y_pred)`
+# against an object array, inside scikit-learn rather than here.
+#
+# 1.7.0 is also the first release that requires Python 3.10, and 1.6.1 is the
+# last that supports 3.9 -- so on 3.9 there is no version that can train this
+# model, and the training tests skip there and say why. The engine itself is
+# unaffected: inference is pure numpy and 3.9 runs the rest of the suite.
+scikit-learn>=1.7; python_version >= '3.10'
 
 # Reservoir simulation, and entirely optional. JutulDarcy (SINTEF, MIT) is
 # a Julia simulator; the Python wrapper installs a Julia depot on first
