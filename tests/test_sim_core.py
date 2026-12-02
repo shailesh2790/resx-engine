@@ -31,9 +31,11 @@ from resx.sim.components import (
     PumpCurve,
     Regulator,
     Valve,
+    LOW_FLOW_FLOOR,
     average_pressure,
     fully_turbulent_friction_factor,
     fully_turbulent_transmission_factor,
+    root_flow_and_slope,
     swamee_jain_friction_factor,
 )
 from resx.sim.fluids import _DAK, GasProperties, LiquidProperties, z_factor_dak
@@ -197,6 +199,124 @@ def test_near_zero_pressure_difference_stays_finite_and_signed():
     assert q_neg < 0.0
     assert math.isfinite(q_pos) and math.isfinite(q_neg)
     assert abs(q_pos + q_neg) / abs(q_pos) < 1e-6
+
+
+# ------------------------------------------------- zero-flow degeneracy ---
+#
+# A branch whose flow is *exactly* zero at the solution used to stall Newton.
+# q ~ K sign(X)|X|^n has an unbounded derivative at X = 0, and the old 1e-12
+# floor left dq/dX about a million times its typical size, so the Jacobian
+# column for that branch swamped every other column. Measured on a 500-node
+# radial gas network: 200 iterations and converged=False in 50.18 s, against
+# 15 iterations and the right answer in 0.223 s once bounded.
+
+
+def test_low_flow_floor_sits_below_a_real_loop_tie():
+    """The design constraint, made executable.
+
+    The linearisation is only safe because no physically meaningful flow
+    reaches it. `test_near_zero_pressure_difference_stays_finite_and_signed`
+    exercises a genuine loop tie at X = 1.8e-3 psia^2; the floor has to stay
+    well under that or it would start rewriting real answers.
+    """
+    assert LOW_FLOW_FLOOR < 1e-3 / 100.0
+
+
+def test_zero_driving_force_has_a_finite_derivative():
+    """The bug itself. At X = 0 the power law's derivative is infinite."""
+    q, slope = root_flow_and_slope(1.0e5, 0.5, 0.0)
+    assert q == 0.0
+    assert math.isfinite(slope)
+    # And bounded by the slope at the threshold, rather than exceeding it by
+    # the six orders of magnitude the old floor allowed.
+    _, at_floor = root_flow_and_slope(1.0e5, 0.5, LOW_FLOW_FLOOR)
+    assert slope <= at_floor / 0.5 * (1.0 + 1e-12)
+
+
+def test_root_flow_law_is_untouched_above_the_floor():
+    """Above the threshold this must be the closed-form power law exactly,
+    not an approximation of it -- the linearisation is allowed to change
+    negligible flows and nothing else."""
+    k, n = 3.7e4, 0.5394            # a Panhandle A coefficient and exponent
+    for x in (1e-4, 1.8e-3, 1.0, 5e3, 2.5e6):
+        q, slope = root_flow_and_slope(k, n, x)
+        assert abs(q - k * x ** n) / (k * x ** n) < 1e-14
+        expected = k * n * x ** (n - 1.0)
+        assert abs(slope - expected) / expected < 1e-14
+        # Antisymmetry: reversing the driving force reverses the flow and
+        # leaves the magnitude of the slope alone.
+        q_rev, slope_rev = root_flow_and_slope(k, n, -x)
+        assert abs(q_rev + q) / abs(q) < 1e-14
+        assert abs(slope_rev - slope) / slope < 1e-14
+
+
+def test_root_flow_is_continuous_across_the_floor():
+    """Flow may not jump at the threshold. The slope does, by 1/n, which is
+    bounded and which Newton crosses without trouble -- that trade is the
+    whole point."""
+    k, n = 1.0e5, 0.5
+    below, _ = root_flow_and_slope(k, n, LOW_FLOW_FLOOR * (1.0 - 1e-9))
+    above, _ = root_flow_and_slope(k, n, LOW_FLOW_FLOOR * (1.0 + 1e-9))
+    assert abs(below - above) / abs(above) < 1e-6
+
+
+def test_dead_end_leaf_with_no_withdrawal_converges():
+    """The network a user actually builds: a junction typed in before the
+    pipe that will carry gas away from it. Node 2 draws nothing and has one
+    branch, so its flow is exactly zero."""
+    net = Network(phase=GAS, fluid=SPIKE_GAS)
+    net.add_node(Node(0, PRESSURE, pressure_psia=900.0))
+    net.add_node(Node(1, FLOW, withdrawal=4.0e6))
+    net.add_node(Node(2, FLOW, withdrawal=0.0))
+    net.add_branch(GasPipe(a=0, b=1, diameter_in=10.0, length_mi=5.0))
+    net.add_branch(GasPipe(a=1, b=2, diameter_in=10.0, length_mi=5.0))
+
+    result = solve(net)
+
+    assert result.converged
+    assert result.iterations < 40
+    assert max_imbalance(net, result) / 4.0e6 < 1e-6
+
+
+def test_dead_end_leaf_sits_at_its_neighbours_pressure():
+    """Zero flow through a flat pipe means zero pressure drop. This is the
+    physics the solver used to be unable to reach, not just a convergence
+    flag."""
+    net = Network(phase=GAS, fluid=SPIKE_GAS)
+    net.add_node(Node(0, PRESSURE, pressure_psia=900.0))
+    net.add_node(Node(1, FLOW, withdrawal=4.0e6))
+    net.add_node(Node(2, FLOW, withdrawal=0.0))
+    net.add_branch(GasPipe(a=0, b=1, diameter_in=10.0, length_mi=5.0))
+    dead_end = GasPipe(a=1, b=2, diameter_in=10.0, length_mi=5.0)
+    net.add_branch(dead_end)
+
+    result = solve(net)
+
+    assert result.converged
+    assert abs(result.pressures[2] - result.pressures[1]) < 1e-3
+    # The branch carries nothing, against a line delivering 4 MMscf/d.
+    assert abs(result.flows[dead_end]) / 4.0e6 < 1e-6
+
+
+def test_a_whole_subtree_drawing_nothing_still_converges():
+    """Peeling one leaf would not be enough: nodes 2, 3 and 4 all draw zero,
+    so the entire branch off node 1 carries no flow."""
+    net = Network(phase=GAS, fluid=SPIKE_GAS)
+    net.add_node(Node(0, PRESSURE, pressure_psia=900.0))
+    net.add_node(Node(1, FLOW, withdrawal=6.0e6))
+    for nid in (2, 3, 4):
+        net.add_node(Node(nid, FLOW, withdrawal=0.0))
+    net.add_branch(GasPipe(a=0, b=1, diameter_in=12.0, length_mi=4.0))
+    net.add_branch(GasPipe(a=1, b=2, diameter_in=8.0, length_mi=3.0))
+    net.add_branch(GasPipe(a=2, b=3, diameter_in=8.0, length_mi=3.0))
+    net.add_branch(GasPipe(a=2, b=4, diameter_in=6.0, length_mi=2.0))
+
+    result = solve(net)
+
+    assert result.converged
+    assert max_imbalance(net, result) / 6.0e6 < 1e-6
+    for nid in (2, 3, 4):
+        assert abs(result.pressures[nid] - result.pressures[1]) < 1e-2
 
 
 def test_elevation_costs_pressure_uphill_and_returns_it_downhill():

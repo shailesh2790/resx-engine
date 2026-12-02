@@ -201,6 +201,81 @@ def test_instant_closure_reproduces_the_joukowsky_bound():
     assert drop == pytest.approx(joukowsky, rel=0.08)
 
 
+# ------------------------------------------------- column separation -----
+#
+# The method of characteristics assumes one continuous liquid column. Once a
+# vapour cavity opens it is solving the wrong equations, and it will report a
+# negative absolute pressure -- not a low number but an impossible one. On a
+# 60 mi 10 in line it returned -1909.7 psia and called it an answer.
+
+
+def test_a_long_rough_line_reports_where_the_column_separates():
+    """The downsurge after a valve slam goes sub-atmospheric near the valve
+    on any line long enough to pack. That has to arrive as a limit."""
+    line = SurgeLine(length_mi=30.0, diameter_in=12.0, liquid=OIL, segments=60)
+    result = simulate_valve_closure(line, 900.0, 90000.0, closure_time_s=0.0,
+                                    duration_s=4 * pipe_period_s(line))
+
+    assert result.column_separated
+    assert result.cavitation_at_s > 0.0
+    # Lowest pressure after a closure is at the valve, not the source.
+    assert result.cavitation_at_mi > 0.5 * line.length_mi
+    assert result.notes
+    assert "not a prediction" in result.notes[0]
+
+
+def test_a_line_that_stays_above_vapour_pressure_says_nothing():
+    """The flag has to stay off when the physics is sound, or it is noise
+    rather than a warning."""
+    line = SurgeLine(length_mi=12.0, diameter_in=12.0, liquid=OIL, segments=40)
+    result = simulate_valve_closure(line, 600.0, 90000.0, closure_time_s=0.0,
+                                    duration_s=4 * pipe_period_s(line))
+
+    assert result.minimum_pressure_psia > line.vapour_pressure_psia
+    assert not result.column_separated
+    assert result.cavitation_at_s == -1.0
+    assert not result.notes
+
+
+def test_the_vapour_pressure_threshold_is_the_callers_to_set():
+    """A crude at pipeline temperature separates well below atmospheric, so
+    the default is conservative and must be adjustable -- a line flagged at
+    14.7 psia may be perfectly sound at its real vapour pressure."""
+    geometry = dict(length_mi=30.0, diameter_in=12.0, liquid=OIL, segments=60)
+    conservative = SurgeLine(**geometry)
+    generous = SurgeLine(vapour_pressure_psia=-500.0, **geometry)
+
+    flagged = simulate_valve_closure(conservative, 900.0, 90000.0,
+                                     closure_time_s=0.0, duration_s=60.0)
+    quiet = simulate_valve_closure(generous, 900.0, 90000.0,
+                                   closure_time_s=0.0, duration_s=60.0)
+
+    assert flagged.column_separated
+    assert not quiet.column_separated
+    # Same physics either way: the threshold decides what is reported, never
+    # what is computed.
+    assert flagged.minimum_pressure_psia == quiet.minimum_pressure_psia
+    assert flagged.maximum_pressure_psia == quiet.maximum_pressure_psia
+
+
+def test_line_packing_pushes_the_peak_above_the_hand_calculation():
+    """The commercial argument for a transient solver, as a test. A Joukowsky
+    hand calculation is an upper bound only on a frictionless line; on a real
+    one, friction packs the line against the shut valve and the peak goes
+    past it. Measured 2.24x on a 12 mi 12 in line."""
+    line = SurgeLine(length_mi=12.0, diameter_in=12.0, liquid=OIL, segments=40)
+    q0 = 90000.0
+    area_ft2 = math.pi * (12.0 / 12.0) ** 2 / 4.0
+    v0 = q0 * 5.614583 / 86400.0 / area_ft2
+    joukowsky = line.joukowsky_rise_psi(v0)
+
+    result = simulate_valve_closure(line, 600.0, q0, closure_time_s=0.0,
+                                    duration_s=4 * pipe_period_s(line))
+    rise = result.maximum_pressure_psia - result.valve_pressure_psia[0]
+
+    assert rise > 2.0 * joukowsky
+
+
 def test_slow_closure_produces_far_less_surge():
     """Closing slower than the pipe period 2L/a lets the relief wave return
     from the far end before the valve is shut. This is the entire physical

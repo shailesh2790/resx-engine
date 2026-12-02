@@ -350,3 +350,120 @@ def test_empty_input_is_refused():
         allocate(field_of(2), -1.0)
     with pytest.raises(ValueError, match="step"):
         allocate(field_of(2), 1000.0, step=0.0)
+
+
+# ------------------------------------------ what compression is worth --
+
+
+def study_field(n=12, seed=0):
+    """A field whose wells respond and then flatten, as real ones do."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    wells = []
+    for i in range(n):
+        base, tau = 80 + 120 * rng.random(), 600 + 400 * rng.random()
+        wells.append(GasLiftWell(
+            name="W%02d" % i,
+            tests=[(q, base * (1 - np.exp(-q / tau)) * (1 - 0.00002 * q))
+                   for q in (0, 500, 1000, 1500, 2000, 2500)],
+            q_max=2500.0, current=800.0))
+    return wells
+
+
+def test_a_study_is_a_full_allocation_at_every_scenario():
+    """Nothing interpolated and no surrogate: an approximated shadow
+    price is a price nobody should act on, and the allocation is
+    milliseconds."""
+    from resx.sim.gaslift import study
+
+    result = study(study_field(), 10000.0, 40000.0, scenarios=12)
+    assert len(result.points) == 12
+    assert result.points[0].gas_available == pytest.approx(10000.0)
+    assert result.points[-1].gas_available == pytest.approx(40000.0)
+    assert result.usable
+
+
+def test_more_gas_makes_more_oil_and_is_worth_less():
+    """The two properties that make the curve an answer rather than a
+    plot: production rises, and the marginal value of the next unit
+    falls as every well's response flattens."""
+    from resx.sim.gaslift import study
+
+    points = study(study_field(), 8000.0, 30000.0, scenarios=10).points
+    oil = [p.total_oil for p in points]
+    shadow = [p.shadow_price for p in points]
+
+    assert oil == sorted(oil), "oil fell when gas was added"
+    assert shadow[0] > shadow[-1], "the last unit was worth as much as the first"
+
+
+def test_the_field_stops_absorbing_gas(): 
+    """Past saturation every well is at its own limit, so the extra is
+    unused however cheap it is."""
+    from resx.sim.gaslift import study
+
+    result = study(study_field(n=6), 10000.0, 400000.0, scenarios=20)
+    saturation = result.saturation_gas
+    assert 0.0 < saturation < 400000.0
+    assert "stops absorbing" in result.describe()
+
+
+def test_an_economic_limit_is_reported_when_the_price_bites():
+    from resx.sim.gaslift import study
+
+    result = study(study_field(), 10000.0, 60000.0, scenarios=30,
+                   gas_price=0.05)
+    assert result.economic_gas > 0.0
+    assert "stops paying at about" in result.describe()
+
+
+def test_no_crossing_is_not_reported_as_a_crossing():
+    """The bug this guards. Returning the last scenario when the shadow
+    price never fell below the gas price reads as "stop buying here",
+    which is the opposite of what the sweep found -- the next unit was
+    still paying when the range ran out."""
+    from resx.sim.gaslift import study
+
+    result = study(study_field(), 10000.0, 20000.0, scenarios=10,
+                   gas_price=1e-6)
+    assert all(p.shadow_price > 1e-6 for p in result.points)
+    assert result.economic_gas == 0.0
+    assert "still paid across the whole range" in result.describe()
+    assert "sweep further" in result.describe()
+
+
+def test_a_volume_objective_has_no_economic_limit():
+    """At zero gas price the objective is volume, and "is more gas worth
+    buying" is a question that has not been asked."""
+    from resx.sim.gaslift import study
+
+    result = study(study_field(), 10000.0, 30000.0, scenarios=8)
+    assert result.economic_gas == 0.0
+
+
+@pytest.mark.parametrize("scenarios,gas_from,gas_to", [
+    (1, 1000.0, 2000.0),        # one point is not a sweep
+    (5, 2000.0, 1000.0),        # backwards
+])
+def test_a_study_that_cannot_answer_refuses(scenarios, gas_from, gas_to):
+    from resx.sim.gaslift import study
+
+    with pytest.raises(ValueError):
+        study(study_field(), gas_from, gas_to, scenarios=scenarios)
+
+
+def test_a_thousand_scenarios_is_seconds_not_minutes():
+    """The claim the demo rests on, measured rather than asserted. There
+    is no speed-up to sell here -- the point is that a field-wide
+    sensitivity study that is a week of spreadsheet work finishes while
+    someone waits."""
+    import time
+    from resx.sim.gaslift import study
+
+    wells = study_field(n=20)
+    started = time.perf_counter()
+    result = study(wells, 10000.0, 60000.0, scenarios=1000)
+    elapsed = time.perf_counter() - started
+
+    assert len(result.points) == 1000
+    assert elapsed < 60.0, "1,000 scenarios took %.1f s" % elapsed

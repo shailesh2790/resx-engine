@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 
-from resx.sim.ledger import GENESIS, Ledger
+from resx.sim.ledger import GENESIS, Ledger, replay_ledger
 from resx.sim.provenance import Provenance
 
 
@@ -377,3 +377,142 @@ def test_a_session_of_calls_verifies_as_one_chain(tmp_path):
     verdict = led.verify()
     assert verdict.ok and verdict.records == 3
     assert led.summary()["by_calculation"]["scale_saturation"] == 1
+
+
+# ===================================================== replaying ===========
+#
+# `verify` proves the file was not edited. Replay proves the answers in it
+# were computed rather than typed. An auditor asking "was this number real"
+# is asking the second question, and until now there was no way to answer it.
+
+
+def payload(calculation="well_pressure_traverse", inputs=None, outputs=None,
+            engine="abc123"):
+    return {
+        "calculation": calculation,
+        "engine_fingerprint": engine,
+        "inputs": inputs if inputs is not None else {"depth_ft": 8000},
+        "outputs": outputs if outputs is not None else {"bottomhole_psia": 510.8},
+    }
+
+
+def test_a_row_recomputed_the_same_way_reproduces(tmp_path):
+    ledger = Ledger(tmp_path / "l.ledger")
+    ledger.append(payload())
+
+    def run(calculation, inputs):
+        assert calculation == "well_pressure_traverse"
+        assert inputs == {"depth_ft": 8000}
+        return {"bottomhole_psia": 510.8}
+
+    report = replay_ledger(ledger, run, "abc123")
+    assert report.ok
+    assert report.fraction == 1.0
+    assert "reproduced exactly" in report.describe()
+
+
+def test_a_different_engine_is_not_a_failed_replay(tmp_path):
+    """The distinction the whole feature turns on.
+
+    A row produced by a build you are no longer running cannot be replayed,
+    and reporting that as a mismatch would teach everyone to ignore
+    mismatches -- which is the one outcome that makes the mechanism
+    worthless.
+    """
+    ledger = Ledger(tmp_path / "l.ledger")
+    ledger.append(payload(engine="old111"))
+
+    def run(calculation, inputs):      # pragma: no cover - must not be called
+        raise AssertionError("a row from another engine must not be re-run")
+
+    report = replay_ledger(ledger, run, "new222")
+    assert not report.comparable
+    assert not report.ok
+    assert report.results[0].comparable is False
+    assert "cannot be replayed here" in report.results[0].describe()
+    assert "none of them from this engine build" in report.describe()
+
+
+def test_a_changed_answer_is_caught_and_the_field_named(tmp_path):
+    ledger = Ledger(tmp_path / "l.ledger")
+    ledger.append(payload(outputs={"bottomhole_psia": 510.8, "basis": "HB"}))
+
+    def run(calculation, inputs):
+        return {"bottomhole_psia": 511.2, "basis": "HB"}
+
+    report = replay_ledger(ledger, run, "abc123")
+    assert not report.ok
+    result = report.results[0]
+    assert result.differences == ["bottomhole_psia"]
+    assert "bottomhole_psia" in result.describe()
+
+
+def test_the_comparison_is_exact_not_approximate(tmp_path):
+    """A replay that tolerates drift is not a replay.
+
+    The chain hashes the bundle with sorted keys and tight separators, so
+    the comparison has to be made the same way or "reproduced exactly" would
+    mean something weaker than what the digest guarantees.
+    """
+    ledger = Ledger(tmp_path / "l.ledger")
+    ledger.append(payload(outputs={"p": 510.8}))
+
+    def drifted(calculation, inputs):
+        return {"p": 510.80000000001}
+
+    assert not replay_ledger(ledger, drifted, "abc123").ok
+
+    # But key order must not matter, for the same reason.
+    ledger2 = Ledger(tmp_path / "l2.ledger")
+    ledger2.append(payload(outputs={"a": 1, "b": 2}))
+    assert replay_ledger(ledger2, lambda c, i: {"b": 2, "a": 1}, "abc123").ok
+
+
+def test_a_row_with_no_inputs_says_so(tmp_path):
+    ledger = Ledger(tmp_path / "l.ledger")
+    ledger.append({"calculation": "x", "engine_fingerprint": "abc123",
+                   "outputs": {"p": 1}})
+    report = replay_ledger(ledger, lambda c, i: {"p": 1}, "abc123")
+    assert not report.ok
+    assert "nothing to re-run" in report.results[0].describe()
+
+
+def test_a_raising_recomputation_is_reported_not_swallowed(tmp_path):
+    ledger = Ledger(tmp_path / "l.ledger")
+    ledger.append(payload())
+
+    def explodes(calculation, inputs):
+        raise ValueError("the deck is missing")
+
+    report = replay_ledger(ledger, explodes, "abc123")
+    assert not report.ok
+    assert "ValueError" in report.results[0].reason
+    assert "the deck is missing" in report.results[0].describe()
+
+
+def test_the_denominator_is_what_this_engine_can_replay(tmp_path):
+    """A ledger spanning three releases must not read as failing because two
+    of those builds are not installed."""
+    ledger = Ledger(tmp_path / "l.ledger")
+    ledger.append(payload(engine="here"))
+    ledger.append(payload(engine="elsewhere"))
+    ledger.append(payload(engine="here"))
+
+    report = replay_ledger(ledger, lambda c, i: {"bottomhole_psia": 510.8},
+                           "here")
+    assert len(report.results) == 3
+    assert len(report.comparable) == 2
+    assert report.reproduced == 2
+    assert report.fraction == 1.0
+    assert report.ok
+    assert "1 from other engine builds skipped" in report.describe()
+
+
+def test_an_empty_ledger_is_not_a_pass(tmp_path):
+    """100% of nothing is not 100%. The gate asks for rows that replay, and
+    a ledger with none cannot satisfy it."""
+    report = replay_ledger(Ledger(tmp_path / "empty.ledger"),
+                           lambda c, i: {}, "abc123")
+    assert not report.ok
+    assert report.fraction == 0.0
+    assert "nothing to replay" in report.describe()

@@ -86,6 +86,37 @@ TEXT_SUFFIXES = {".py", ".md", ".txt", ".json", ".csv", ".yml", ".yaml",
 # This file necessarily contains the patterns it searches for.
 SELF = Path(__file__).name
 
+# So does anything else whose job is to detect them. `resx/hub/scan.py`
+# screens artifacts submitted to the hub for self-labelled confidential
+# material, and it cannot look for the word "confidential" without the
+# word appearing in its source. A guard that refuses those files refuses
+# to ship the guard.
+#
+# The exemption is deliberately narrow, because an exemption is how a
+# deny-by-default check stops being one. It names individual files, not
+# a directory or a pattern, and it waives **only the generic English
+# markers below**. Every identifier from .private-markers -- the field
+# and well names that are the actual risk -- still fires in these files
+# exactly as it does everywhere else, so a real leak cannot hide here.
+DETECTORS = {
+    "resx/hub/scan.py": "it is the scanner; these markers are its patterns",
+}
+
+# The generic patterns alone, for use inside DETECTORS. Recompiled from
+# MARKERS rather than from _markers(), which folds in the private list.
+GENERIC_PATTERN = re.compile("|".join(MARKERS), re.IGNORECASE)
+
+
+def _private_pattern():
+    """The private identifiers alone, or None when the list is absent.
+
+    A clone has no .private-markers, so there is nothing left to check
+    inside a detector file and the scan skips it. On a machine that holds
+    the real list, the identifiers are still enforced there.
+    """
+    private = [p for p in _markers() if p not in MARKERS]
+    return re.compile("|".join(private), re.IGNORECASE) if private else None
+
 
 def tracked_files():
     """Every file git would publish, as (repo-relative name, path)."""
@@ -124,6 +155,49 @@ def test_the_pattern_would_catch_a_real_leak():
     assert not PATTERN.search("a proprietary simulator was used")
 
 
+def test_the_detector_exemption_does_not_waive_the_real_risk():
+    """The exemption's own test, because an exemption is where a guard dies.
+
+    What it waives is the generic English markers, and nothing else. A
+    field or well identifier from .private-markers must still fire
+    inside a detector file -- that is the leak worth preventing, and the
+    generic words never were.
+    """
+    # Every exempted file is named individually, not by directory or
+    # pattern, so the waiver cannot quietly widen as files are added.
+    assert all("*" not in name and not name.endswith("/")
+               for name in DETECTORS)
+    assert len(DETECTORS) <= 3, "an exemption list this long is a loophole"
+
+    # The generic patterns still work; they are only scoped differently.
+    assert GENERIC_PATTERN.search("Confidential feasibility study")
+    assert GENERIC_PATTERN.search("AKIAIOSFODNN7EXAMPLE")
+
+    # And the private list, when present, is genuinely a separate thing
+    # from the generic one rather than a subset of it.
+    private = _private_pattern()
+    if private is not None:
+        assert not any(GENERIC_PATTERN.fullmatch(p) for p in MARKERS
+                       if private.fullmatch(p))
+
+
+def test_every_exempted_file_is_actually_a_detector():
+    """A stale exemption is an unguarded file nobody is watching.
+
+    If one of these is renamed or deleted, the entry has to go with it,
+    or the list slowly becomes a set of names that mean nothing and
+    excuse something.
+    """
+    for name in DETECTORS:
+        path = ROOT / name
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        assert GENERIC_PATTERN.search(text), (
+            "%s is exempted but contains no marker -- the exemption is "
+            "stale and should be removed" % name)
+
+
 @needs_git
 def test_the_scan_covers_something():
     """A scan that silently matches nothing passes for the wrong reason."""
@@ -150,6 +224,7 @@ def test_nothing_confidential_in_any_tracked_path():
 @needs_git
 def test_nothing_confidential_in_any_tracked_file():
     offenders = []
+    private = _private_pattern()
     for name, path in tracked_files():
         if Path(name).name == SELF:
             continue
@@ -159,7 +234,14 @@ def test_nothing_confidential_in_any_tracked_file():
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        for match in PATTERN.finditer(text):
+        # A detector is checked against the private identifiers only; the
+        # generic words are its subject matter.
+        pattern = PATTERN
+        if name.replace("\\", "/") in DETECTORS:
+            if private is None:
+                continue
+            pattern = private
+        for match in pattern.finditer(text):
             line = text.count("\n", 0, match.start()) + 1
             offenders.append("%s:%d  %r" % (name, line, match.group(0)))
 

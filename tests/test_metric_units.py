@@ -15,8 +15,8 @@ worth a test of their own.
 
 None of these needs field data to check, which is why they survived the
 removal of the validation suite they used to live in. That suite was built
-on a private operator study and does not ship; `fixtures/README.md` records
-what it proved and what open data would replace it.
+from an operator's internal feasibility study and is gone; `fixtures/
+README.md` records what it proved and what open data would replace it.
 """
 import math
 import sys
