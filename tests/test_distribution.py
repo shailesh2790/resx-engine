@@ -27,12 +27,36 @@ If this test fails, do not widen it. Decide whether the new package is
 public, and say so in both places.
 """
 import importlib.util
-import tomllib
 from pathlib import Path
 
 import pytest
 
-from setuptools import find_packages
+# `tomllib` is 3.11 and up; this project supports 3.9, and the CI matrix
+# tests it on two jobs. `setuptools` is a build dependency rather than a
+# test one, so it is not in requirements.txt and need not be installed
+# to run the suite.
+#
+# Both are only needed to read the packaging configuration, which is a
+# property of the repository rather than of the interpreter running the
+# tests -- so where either is missing the file skips rather than failing.
+# The 3.11 and 3.12 jobs still run it, which is enough to catch drift:
+# it is the configuration being checked, and that is the same whichever
+# Python reads it.
+try:
+    import tomllib
+except ModuleNotFoundError:                       # Python 3.9 and 3.10
+    # pytest itself needs a TOML reader to parse pyproject.toml, so on
+    # the versions without `tomllib` it depends on `tomli` -- which
+    # means that on exactly the interpreters where the standard library
+    # lacks one, a compatible one is already installed. So this runs
+    # everywhere rather than skipping on the oldest supported version,
+    # which is the one most likely to package differently.
+    tomllib = pytest.importorskip(
+        "tomli", reason="no TOML reader: tomllib is 3.11+ and tomli is "
+                        "absent")
+find_packages = pytest.importorskip(
+    "setuptools",
+    reason="setuptools is a build dependency, not a test one").find_packages
 
 ROOT = Path(__file__).resolve().parent.parent
 
