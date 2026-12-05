@@ -64,6 +64,14 @@ Repository = "https://github.com/shailesh2790/resx-engine"
 # `resx.app` is the superseded Streamlit prototype. It imports
 # streamlit, which is not a dependency here, so shipping it would put a
 # package in the distribution that cannot be imported.
+#
+# These exclusions are the same decision the repository publisher makes
+# in scripts/publish_public.py, and `tests/test_distribution.py` asserts
+# they agree. They had drifted: the wheel shipped resx.model, the whole
+# learned layer, along with resx.factory, resx.validation and the gym's
+# scorers -- every one of them deliberately withheld from the public
+# repository. Two publication paths with two sets of rules is how the
+# careful one gets bypassed by the one nobody thought of as publishing.
 include = ["resx*"]
 exclude = [
     "tests*",
@@ -73,6 +81,18 @@ exclude = [
     "docker*",
     "models*",
     "resx.app*",
+    # Withheld, and not by accident. The learned layer is the surrogate
+    # training code; the factory generates the training sets; validation
+    # reads field data.
+    "resx.model*",
+    "resx.factory*",
+    "resx.validation*",
+    # The gym's generators are public and its scorers are not: a
+    # benchmark whose marking everyone holds is a benchmark everyone can
+    # fit to. One family's scorer is published in the repository so
+    # contributions can be marked; the wheel carries none of them, so
+    # that `pip install resx` can never be the way they escape.
+    "resx.gym.scoring*",
 ]
 
 [tool.setuptools.package-data]

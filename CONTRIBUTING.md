@@ -53,6 +53,36 @@ belongs there:
   temperature rather than asked to predict it, which is a real gap:
   see `resx/sim/thermal.py`.
 
+## The benchmark wants real questions
+
+`resx/sovereign/` is an open benchmark for a different skill: can a
+language model turn an engineer's question into calls this engine would
+actually run? No model is involved in the benchmark itself — it is a
+plan contract, a guard, a set of cases and a scorer.
+
+```bash
+python -m resx.sovereign schema --compact   # the frozen tool surface
+python -m resx.sovereign cases > cases.jsonl
+python -m resx.sovereign score answers.jsonl --model "your model"
+```
+
+Two things are wanted, in this order.
+
+**A question a real engineer actually asked.** All twelve cases are
+marked `drafted` — written from the tool surface to get a baseline, not
+taken from a control room. Somebody who has worked a field can write a
+better case in five minutes than we can in a day. Realistic numbers,
+invented ones; no operator's data, per house rule 5.
+
+**A score for any real model.** Nobody has run an untuned open 4B model
+against this yet, including us, because it needs a GPU we have not
+pointed at it. That number costs whoever has the hardware about an hour
+and is the most useful row the table could have. See
+`resx/sovereign/LEADERBOARD.md` for what to report and
+`resx/sovereign/README.md` for what a score is and is not worth — the
+expected calls are in the repository, so these are reproducible and
+self-reported, not refereed.
+
 ## House rules
 
 These are unusual, and they are the point of the project.
